@@ -1,0 +1,7 @@
+64f0c78496665f95f20fb53006469339bec222c367369272f0305aa3e622165d  m3fd3900-xattn-joint-rec2-lr2e-4-10k-s0-G.pth
+b62332d3ef6e825ee2bbc0b911661ba23f24e117649a5455a43140f07fe2a82d  m3fd3900-mot-w8-joint-rec2-lr2e-4-10k-s0-G.pth
+4e1c5a3de434f89e2e29bda74f9c7cdd18096adc207fb2b31f732cbd6872e3bf  m3fd3690-xattn-bilevel-rec4-in3e-4-out2e-4-r1p5to1-10k-s0-G.pth
+b2908279b58b65e3a9c6d6e532fe7c18833b2b218e79a6213b46c8e1e1a9794e  m3fd3690-xattn-bilevel-rec4-in4e-4-out2e-4-r2to1-10k-s0-G.pth
+46c1b1c404e7d6b4189dd12f8b53493c7615133b92b6a018a8efed5e3aeb6d8b  m3fd3690-xattn-bilevel-rec4-in8e-4-out2e-4-r4to1-10k-s0-G.pth
+6271dcbdf8577bf49d7cd8ff0c5c6e59526345bcf2b5c0385203f9306e2119bc  m3fd3690-mot-w8-bilevel-rec4-in4e-4-out2e-4-r2to1-10k-s0-G.pth
+4fa49d599ceee4f8b03d30b2a7c5482d73407594028cbde28a5dd174b17b37f3  m3fd3690-mot-w8-bilevel-rec4-in8e-4-out2e-4-r4to1-10k-s0-G.pth

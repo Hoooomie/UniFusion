@@ -1,0 +1,219 @@
+{
+  "format": "PyTorch G state_dict",
+  "checkpoints": [
+    {
+      "filename": "m3fd3900-xattn-joint-rec2-lr2e-4-10k-s0-G.pth",
+      "bytes": 108484685,
+      "sha256": "64f0c78496665f95f20fb53006469339bec222c367369272f0305aa3e622165d",
+      "source_run": "paired-10000-seed0/original",
+      "train_pairs": 3900,
+      "split_manifest": "experiments/vif_m3fd/splits/m3fd-3900-300.json",
+      "split_manifest_sha256": "4219c0babaf00e3c0cb6b2f9b597e6f7317600da9d00fcbc340b8f4e380849b3",
+      "outer_lr_initial": null,
+      "lr_initial": 0.0002,
+      "lr_final_multiplier": 0.1,
+      "protocol": {
+        "variant": "original",
+        "steps": 10000,
+        "world": 4,
+        "batch": 16,
+        "workers": 3,
+        "seed": 0,
+        "amp": true
+      },
+      "metrics_300": {
+        "MI": 3.2437784360571076,
+        "VIF": 0.772828693985939,
+        "Qabf": 0.594259360255547,
+        "Qy": 0.9701710619816758
+      }
+    },
+    {
+      "filename": "m3fd3900-mot-w8-joint-rec2-lr2e-4-10k-s0-G.pth",
+      "bytes": 108400877,
+      "sha256": "b62332d3ef6e825ee2bbc0b911661ba23f24e117649a5455a43140f07fe2a82d",
+      "source_run": "paired-10000-seed0/joint",
+      "train_pairs": 3900,
+      "split_manifest": "experiments/vif_m3fd/splits/m3fd-3900-300.json",
+      "split_manifest_sha256": "4219c0babaf00e3c0cb6b2f9b597e6f7317600da9d00fcbc340b8f4e380849b3",
+      "outer_lr_initial": null,
+      "lr_initial": 0.0002,
+      "lr_final_multiplier": 0.1,
+      "protocol": {
+        "variant": "joint",
+        "steps": 10000,
+        "world": 4,
+        "batch": 16,
+        "workers": 3,
+        "seed": 0,
+        "amp": true
+      },
+      "metrics_300": {
+        "MI": 3.369392187451514,
+        "VIF": 0.8095006384452184,
+        "Qabf": 0.6193654609607395,
+        "Qy": 0.977263952997488
+      }
+    },
+    {
+      "filename": "m3fd3690-xattn-bilevel-rec4-in3e-4-out2e-4-r1p5to1-10k-s0-G.pth",
+      "bytes": 109225525,
+      "sha256": "4e1c5a3de434f89e2e29bda74f9c7cdd18096adc207fb2b31f732cbd6872e3bf",
+      "source_run": "original-inner-lr-10000-seed0/inner-3e-4",
+      "train_pairs": 3690,
+      "split_manifest": "experiments/vif_m3fd/splits/m3fd-3690-300.json",
+      "split_manifest_sha256": "7033997e00cac63a4656376ef63afeaf4c596fc0b6ec821f5b16e09539b1b0dd",
+      "outer_lr_initial": 0.0002,
+      "lr_initial": null,
+      "lr_final_multiplier": 0.1,
+      "protocol": {
+        "variant": "original",
+        "steps": 10000,
+        "world": 4,
+        "batch": 16,
+        "workers": 3,
+        "seed": 0,
+        "amp": true,
+        "rec_depth": 4,
+        "patch_size": 128,
+        "optimization": "bilevel",
+        "inner_lr": 0.0003,
+        "split_manifest_sha256": "7033997e00cac63a4656376ef63afeaf4c596fc0b6ec821f5b16e09539b1b0dd"
+      },
+      "metrics_300": {
+        "MI": 3.4944496334589314,
+        "VIF": 0.8350392232338587,
+        "Qabf": 0.6258038459495929,
+        "Qy": 0.980898329059149
+      }
+    },
+    {
+      "filename": "m3fd3690-xattn-bilevel-rec4-in4e-4-out2e-4-r2to1-10k-s0-G.pth",
+      "bytes": 109225525,
+      "sha256": "b2908279b58b65e3a9c6d6e532fe7c18833b2b218e79a6213b46c8e1e1a9794e",
+      "source_run": "bilevel-four-10000-scene-screened/original",
+      "train_pairs": 3690,
+      "split_manifest": "experiments/vif_m3fd/splits/m3fd-3690-300.json",
+      "split_manifest_sha256": "7033997e00cac63a4656376ef63afeaf4c596fc0b6ec821f5b16e09539b1b0dd",
+      "outer_lr_initial": 0.0002,
+      "lr_initial": null,
+      "lr_final_multiplier": 0.1,
+      "protocol": {
+        "variant": "original",
+        "steps": 10000,
+        "world": 4,
+        "batch": 16,
+        "workers": 3,
+        "seed": 0,
+        "amp": true,
+        "rec_depth": 4,
+        "patch_size": 128,
+        "optimization": "bilevel",
+        "inner_lr": 0.0004,
+        "split_manifest_sha256": "7033997e00cac63a4656376ef63afeaf4c596fc0b6ec821f5b16e09539b1b0dd"
+      },
+      "metrics_300": {
+        "MI": 3.3151159961199306,
+        "VIF": 0.8426366718610128,
+        "Qabf": 0.6273243568578202,
+        "Qy": 0.9755943666379303
+      }
+    },
+    {
+      "filename": "m3fd3690-xattn-bilevel-rec4-in8e-4-out2e-4-r4to1-10k-s0-G.pth",
+      "bytes": 109225525,
+      "sha256": "46c1b1c404e7d6b4189dd12f8b53493c7615133b92b6a018a8efed5e3aeb6d8b",
+      "source_run": "original-inner-lr-10000-seed0/inner-8e-4",
+      "train_pairs": 3690,
+      "split_manifest": "experiments/vif_m3fd/splits/m3fd-3690-300.json",
+      "split_manifest_sha256": "7033997e00cac63a4656376ef63afeaf4c596fc0b6ec821f5b16e09539b1b0dd",
+      "outer_lr_initial": 0.0002,
+      "lr_initial": null,
+      "lr_final_multiplier": 0.1,
+      "protocol": {
+        "variant": "original",
+        "steps": 10000,
+        "world": 4,
+        "batch": 16,
+        "workers": 3,
+        "seed": 0,
+        "amp": true,
+        "rec_depth": 4,
+        "patch_size": 128,
+        "optimization": "bilevel",
+        "inner_lr": 0.0008,
+        "split_manifest_sha256": "7033997e00cac63a4656376ef63afeaf4c596fc0b6ec821f5b16e09539b1b0dd"
+      },
+      "metrics_300": {
+        "MI": 3.810144895285789,
+        "VIF": 0.9225395242373149,
+        "Qabf": 0.6333528361667613,
+        "Qy": 0.9758870965350466
+      }
+    },
+    {
+      "filename": "m3fd3690-mot-w8-bilevel-rec4-in4e-4-out2e-4-r2to1-10k-s0-G.pth",
+      "bytes": 109141781,
+      "sha256": "6271dcbdf8577bf49d7cd8ff0c5c6e59526345bcf2b5c0385203f9306e2119bc",
+      "source_run": "bilevel-four-10000-scene-screened/joint",
+      "train_pairs": 3690,
+      "split_manifest": "experiments/vif_m3fd/splits/m3fd-3690-300.json",
+      "split_manifest_sha256": "7033997e00cac63a4656376ef63afeaf4c596fc0b6ec821f5b16e09539b1b0dd",
+      "outer_lr_initial": 0.0002,
+      "lr_initial": null,
+      "lr_final_multiplier": 0.1,
+      "protocol": {
+        "variant": "joint",
+        "steps": 10000,
+        "world": 4,
+        "batch": 16,
+        "workers": 3,
+        "seed": 0,
+        "amp": true,
+        "rec_depth": 4,
+        "patch_size": 128,
+        "optimization": "bilevel",
+        "inner_lr": 0.0004,
+        "split_manifest_sha256": "7033997e00cac63a4656376ef63afeaf4c596fc0b6ec821f5b16e09539b1b0dd"
+      },
+      "metrics_300": {
+        "MI": 3.380190097492915,
+        "VIF": 0.8201077401638031,
+        "Qabf": 0.6233631637960294,
+        "Qy": 0.978531945372726
+      }
+    },
+    {
+      "filename": "m3fd3690-mot-w8-bilevel-rec4-in8e-4-out2e-4-r4to1-10k-s0-G.pth",
+      "bytes": 109141781,
+      "sha256": "4fa49d599ceee4f8b03d30b2a7c5482d73407594028cbde28a5dd174b17b37f3",
+      "source_run": "mot-inner-8e-4-10000-seed0",
+      "train_pairs": 3690,
+      "split_manifest": "experiments/vif_m3fd/splits/m3fd-3690-300.json",
+      "split_manifest_sha256": "7033997e00cac63a4656376ef63afeaf4c596fc0b6ec821f5b16e09539b1b0dd",
+      "outer_lr_initial": 0.0002,
+      "lr_initial": null,
+      "lr_final_multiplier": 0.1,
+      "protocol": {
+        "variant": "joint",
+        "steps": 10000,
+        "world": 4,
+        "batch": 16,
+        "workers": 3,
+        "seed": 0,
+        "amp": true,
+        "rec_depth": 4,
+        "patch_size": 128,
+        "optimization": "bilevel",
+        "inner_lr": 0.0008,
+        "split_manifest_sha256": "7033997e00cac63a4656376ef63afeaf4c596fc0b6ec821f5b16e09539b1b0dd"
+      },
+      "metrics_300": {
+        "MI": 3.5282122920990417,
+        "VIF": 0.8850571580727895,
+        "Qabf": 0.6267090111140641,
+        "Qy": 0.970572443671908
+      }
+    }
+  ]
+}
