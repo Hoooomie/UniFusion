@@ -9,11 +9,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 from timm.layers import trunc_normal_
 from einops import rearrange
+from torch.utils.checkpoint import checkpoint
 import numbers
-import os
-
-os.environ['CUDA_VISIBLE_DEVICES'] = '6'
-GPU_number = os.environ['CUDA_VISIBLE_DEVICES']
 
 class Mlp(nn.Module):
     def __init__(self, in_features, hidden_features=None, out_features=None, act_layer=nn.GELU, drop=0.):
@@ -327,15 +324,30 @@ class DinoV3_UNet(nn.Module):
         return out
 
 class Reconstruction(nn.Module):
-    def __init__(self, embed_dim):
+    def __init__(self, embed_dim, depth=2):
         super(Reconstruction, self).__init__()
+        if depth not in (2, 4):
+            raise ValueError("Reconstruction depth must be 2 or 4.")
+        self.checkpoint_activations = False
         self.restormer1 = TransformerBlock(dim=embed_dim, num_heads=8, ffn_expansion_factor=2, bias=False, LayerNorm_type='WithBias')
         self.restormer2 = TransformerBlock(dim=embed_dim, num_heads=8, ffn_expansion_factor=2, bias=False, LayerNorm_type='WithBias')
         self.conv = nn.Conv2d(embed_dim, 3, 1, 1, 0)
+        # Preserve the initialization of surrounding layers in the depth ablation.
+        with torch.random.fork_rng(devices=[]):
+            self.extra_blocks = nn.ModuleList(
+                TransformerBlock(embed_dim, 8, 2, False, 'WithBias') for _ in range(depth - 2)
+            )
 
     def forward(self, x):
+        if self.checkpoint_activations and self.training:
+            return checkpoint(self.decode, x, use_reentrant=False)
+        return self.decode(x)
+
+    def decode(self, x):
         out = self.restormer1(x)
         out = self.restormer2(out)
+        for block in self.extra_blocks:
+            out = block(out)
         out = self.conv(out)
         return out
 
@@ -347,7 +359,7 @@ class DinoFusion(nn.Module):
                  drop_rate=0., attn_drop_rate=0., drop_path_rate=0.1,
                  norm_layer=nn.LayerNorm, ape=False, patch_norm=True,
                  use_checkpoint=False, upscale=2, img_range=1., upsampler='', extractor=None, resi_connection='1conv',
-                 **kwargs):
+                 rec_depth=2, **kwargs):
         super(DinoFusion, self).__init__()
         num_out_ch = in_chans
         num_feat = 64
@@ -381,8 +393,8 @@ class DinoFusion(nn.Module):
         self.crossformer_B2 = CrossTransformerBlock(dim=embed_dim, num_heads=8, ffn_expansion_factor=2, bias=False, LayerNorm_type='WithBias')
         self.crossformer_B3 = CrossTransformerBlock(dim=embed_dim, num_heads=8, ffn_expansion_factor=2, bias=False, LayerNorm_type='WithBias')
 
-        self.recA = Reconstruction(embed_dim)
-        self.recB = Reconstruction(embed_dim)
+        self.recA = Reconstruction(embed_dim, depth=rec_depth)
+        self.recB = Reconstruction(embed_dim, depth=rec_depth)
 
         ################################ 3, high quality image reconstruction ################################
         self.conv_last1 = nn.Conv2d(embed_dim*2, embed_dim, 3, 1, 1)
@@ -431,13 +443,15 @@ class DinoFusion(nn.Module):
         if input.shape[1] == 1:
             input = torch.concat([input,input,input], 1)
         return input
-    def forward(self, A, B):
+    def representation_modules(self):
+        return self.dino_proessor_A, self.dino_proessor_B, self.recA, self.recB
+
+    def encode(self, A, B):
         A = self.process(A)
         B = self.process(B)
         # print("Initializing the model")
         x = A
         y = B
-        H, W = x.shape[2:]
         x = self.check_image_size(x)
         y = self.check_image_size(y)
 
@@ -456,13 +470,9 @@ class DinoFusion(nn.Module):
         # x = self.conv_A(x)
         # y = self.conv_B(y)
 
-        x = self.dino_proessor_A(x)
-        y = self.dino_proessor_B(y)
-        x_res = x
-        y_res = y
-        x_ = self.recA(x)
-        y_ = self.recB(y)
+        return self.dino_proessor_A(x), self.dino_proessor_B(y)
 
+    def fuse(self, x, y):
         x = self.crossformer_A0(x,y)
         y = self.crossformer_B0(y,x)
         x = self.crossformer_A1(x,y)
@@ -478,11 +488,17 @@ class DinoFusion(nn.Module):
         x = self.conv_last3(x)
         
         x = x / self.img_range + self.mean
-        # x_res = x_res/ self.img_range + self.mean
-        # y_res = y_res/ self.img_range + self.mean
-        return x[:, :, :H, :W], x_[:, :, :H, :W], y_[:, :, :H, :W]
-        return x[:, :, :H, :W], x_[:, :, :H, :W], y_[:, :, :H, :W], x_res[:, :, :H, :W], y_res[:, :, :H, :W]
         return x
+
+    def forward(self, a, b, *, stage="full"):
+        if stage == "fusion":
+            return self.fuse(a, b)
+        h, w = a.shape[-2:]
+        x, y = self.encode(a, b)
+        rec = (self.recA(x)[:, :, :h, :w], self.recB(y)[:, :, :h, :w])
+        if stage == "reconstruction":
+            return rec
+        return (self.fuse(x, y)[:, :, :h, :w], *rec)
 
 
 if __name__ == '__main__':

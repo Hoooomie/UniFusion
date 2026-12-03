@@ -1,0 +1,54 @@
+{
+  "task": "Infrared_Visible_Fusion_Joint",
+  "model": "plain",
+  "gpu_ids": [0],
+  "scale": 1,
+  "n_channels": 3,
+  "path": {
+    "root": "Model"
+  },
+  "datasets": {
+    "train": {
+      "name": "M3FD train",
+      "dataset_type": "vif",
+      "dataroot_A": "Dataset/trainsets/M3FD/ir",
+      "dataroot_B": "Dataset/trainsets/M3FD/vi",
+      "H_size": 128,
+      "dataloader_shuffle": true,
+      "dataloader_num_workers": 8,
+      "dataloader_batch_size": 9
+    },
+    "test": {
+      "name": "M3FD test",
+      "dataset_type": "vif",
+      "dataroot_A": "Dataset/testsets/M3FD/ir",
+      "dataroot_B": "Dataset/testsets/M3FD/vi"
+    }
+  },
+  "netG": {
+    "net_type": "dino_joint",
+    "dino_weights": "dinov3_vits16_pretrain_lvd1689m-08c60483.pth",
+    "in_chans": 3,
+    "img_range": 1.0,
+    "embed_dim": 64,
+    "joint_depth": 4,
+    "joint_num_heads": 8,
+    "joint_window_size": 8,
+    "init_type": "default"
+  },
+  "train": {
+    "manual_seed": 0,
+    "total_steps": 500000,
+    "G_lossfn_type": "vif",
+    "G_lossfn_weight": 1.0,
+    "E_decay": 0.999,
+    "G_optimizer_lr": 0.00002,
+    "G_optimizer_reuse": true,
+    "G_scheduler_milestones": [250000, 400000, 450000, 475000, 500000],
+    "G_scheduler_gamma": 0.5,
+    "G_param_strict": true,
+    "checkpoint_test": 1000,
+    "checkpoint_save": 1000,
+    "checkpoint_print": 200
+  }
+}

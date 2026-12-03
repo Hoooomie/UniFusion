@@ -216,10 +216,19 @@ def define_G(opt):
                    upsampler=opt_net['upsampler'],
                    resi_connection=opt_net['resi_connection'],extractor=dinov3_block)
 
-    # ----------------------------------------
-    # others
-    # ----------------------------------------
-    # TODO
+    elif net_type == 'dino_joint':
+        from models.network_dinov3_joint import DinoJointFusion, load_dino_backbone
+
+        weights = opt_net['dino_weights'] if opt['is_train'] else None
+        netG = DinoJointFusion(
+            extractor=load_dino_backbone(weights),
+            in_chans=opt_net['in_chans'],
+            embed_dim=opt_net['embed_dim'],
+            img_range=opt_net['img_range'],
+            joint_depth=opt_net['joint_depth'],
+            joint_num_heads=opt_net['joint_num_heads'],
+            joint_window_size=opt_net['joint_window_size'],
+        )
 
     else:
         raise NotImplementedError('netG [{:s}] is not found.'.format(net_type))

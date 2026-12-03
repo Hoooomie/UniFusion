@@ -244,10 +244,11 @@ class ModelPlain(ModelBase):
             self.writer.add_image('fused_image[0]', self.E[0][0])
             self.writer.add_image('fused_image[1]', self.E[0][-1])
         elif G_lossfn_type == 'vif':
+            second = min(1, self.A.size(0) - 1)
             self.writer.add_image('ir_image[0]', self.A[0])
-            self.writer.add_image('ir_image[1]', self.A[1])
+            self.writer.add_image('ir_image[1]', self.A[second])
             self.writer.add_image('vi_image[0]', self.B[0])
-            self.writer.add_image('vi_image[1]', self.B[1])
+            self.writer.add_image('vi_image[1]', self.B[second])
             self.writer.add_image('fused_image[0]', self.E[0][0])
             self.writer.add_image('fused_image[1]', self.E[0][-1])
         elif G_lossfn_type == 'mff':
