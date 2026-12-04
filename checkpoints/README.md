@@ -25,3 +25,7 @@ git lfs pull --include="checkpoints/m3fd3690-xattn-bilevel-rec4-in8e-4-out2e-4-r
 ```
 
 [完整训练参数及指标](manifest.json) · [SHA-256 校验和](SHA256SUMS) · [训练与评测命令](../experiments/vif_m3fd/README.md)
+
+## PET–MRI
+
+[petmri249-xattn-bilevel-rec4-in8e-4-out2e-4-r4to1-10k-s0-G.pth](petmri249-xattn-bilevel-rec4-in8e-4-out2e-4-r4to1-10k-s0-G.pth) 是原版 Cross-Attention 的 PET–MRI 最终 G 权重。训练用 249 对，测试用 20 对，内外层初值为 8e-4 和 2e-4。详见[训练与评测说明](../experiments/pet_mri/README.md)。

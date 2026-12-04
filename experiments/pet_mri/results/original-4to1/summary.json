@@ -1,0 +1,66 @@
+{
+  "test_pairs": 20,
+  "metrics": {
+    "MI": {
+      "mean": 3.527426956340135,
+      "stdev": 0.30745651110389965
+    },
+    "VIF": {
+      "mean": 0.7392213404178619,
+      "stdev": 0.06726894969036169
+    },
+    "Qabf": {
+      "mean": 0.7011418042636003,
+      "stdev": 0.04627975605083
+    },
+    "Qy": {
+      "mean": 0.8623105791382132,
+      "stdev": 0.07091661185003154
+    },
+    "CC": {
+      "mean": 0.8532400399446487,
+      "stdev": 0.03467499396767884
+    },
+    "EN": {
+      "mean": 5.471097826957703,
+      "stdev": 0.6417023927225493
+    },
+    "SCD": {
+      "mean": 1.441058599948883,
+      "stdev": 0.030088456122673742
+    }
+  },
+  "protocol": {
+    "variant": "original",
+    "steps": 10000,
+    "world": 8,
+    "batch": 16,
+    "workers": 2,
+    "seed": 0,
+    "amp": true,
+    "task": "pet-mri",
+    "rec_depth": 4,
+    "patch_size": 128,
+    "optimization": "bilevel",
+    "inner_lr": 0.0008,
+    "split_manifest_sha256": "7ea0e6b0c46adf5a8599000b79d04443c120af9be75b961d6dd80832d22d70af"
+  },
+  "training": {
+    "step": 10000,
+    "loss": 29.355722427368164,
+    "gradient": 7.9609599113464355,
+    "intensity": 2.5518639087677,
+    "ssim": 18.80007553100586,
+    "reconstruction": 0.042821161448955536,
+    "lr": 2e-05,
+    "seconds": 2568.9994641374797,
+    "peak_mib": 1396.32763671875,
+    "samples_per_second": 62.281052135987096,
+    "parameters": 27224609,
+    "trainable_parameters": 5623457,
+    "shared_init_sha256": "1649838fc5b19eaf87e7689d13896d59c6fd33066371f807593a0a59fcd949f5",
+    "outer_fusion": 29.312899351119995,
+    "inner_reconstruction_l1": 0.002141058072447777
+  },
+  "evaluation_wall_seconds": 2.7362195812165737
+}

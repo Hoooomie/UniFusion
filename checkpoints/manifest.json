@@ -215,5 +215,30 @@
         "Qy": 0.970572443671908
       }
     }
+  ],
+  "pet_mri_checkpoints": [
+    {
+      "filename": "petmri249-xattn-bilevel-rec4-in8e-4-out2e-4-r4to1-10k-s0-G.pth",
+      "bytes": 109225525,
+      "sha256": "2049154e91d9a1d28dc6dcfd64f3b3043c74b28c717c7aa0e2df69ae940778e8",
+      "train_pairs": 249,
+      "test_pairs": 20,
+      "protocol": {
+        "variant": "original",
+        "steps": 10000,
+        "world": 8,
+        "batch": 16,
+        "workers": 2,
+        "seed": 0,
+        "amp": true,
+        "task": "pet-mri",
+        "rec_depth": 4,
+        "patch_size": 128,
+        "optimization": "bilevel",
+        "inner_lr": 0.0008,
+        "split_manifest_sha256": "7ea0e6b0c46adf5a8599000b79d04443c120af9be75b961d6dd80832d22d70af"
+      },
+      "results": "experiments/pet_mri/results/original-4to1/summary.json"
+    }
   ]
 }

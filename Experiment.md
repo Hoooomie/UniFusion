@@ -313,3 +313,39 @@ T1 的 vLLM 依照先前安排保持停服，8 张卡已核对均为 0 MiB 显�
 内层学习率实验（本地 `runs/vif_m3fd/original-inner-lr-refine-10000-seed0/lr-sweep.png`）
 
 逐图指标（本地 `runs/vif_m3fd/original-inner-lr-refine-10000-seed0/paired-metrics.csv`） · 均值、差值、区间及最终校验（本地 `runs/vif_m3fd/original-inner-lr-refine-10000-seed0/summary.json`） · 启动命令（本地 `runs/vif_m3fd/original-inner-lr-refine-10000-seed0/run.sh`）
+
+## 原版 PET–MRI 4:1 基线
+
+原版 Cross-Attention、冻结 DINOv3、每路四块重建和双层 Adam。8 张 A100 从头训练 10,000 步。全局批量 16，裁块 128×128，种子 0，内外层初值为 8e-4 和 2e-4，按步衰减至初值的十分之一。
+固定 249 对训练、20 对测试。划分按图对 ID，病例级独立性尚未核实。这组分数衡量本地 Harvard PET–MRI 划分上的表现。
+MRI 与 PET 的 Y 通道用于训练。外层医学融合损失的强度、梯度和 SSIM 权重分别为 20、100、50，内层用两路平均 L1。日志总损失按外层加 20 倍内层记录，两层分别更新。曲线的内层面板展示实际优化的未加权 L1。
+最终 G 权重在 20 对测试图上做原尺寸评测，指标以融合亮度和两张源图亮度计算。保存的 RGB 图使用原 PET 色度复色。
+
+| 指标 ↑ | 20 对均值 | 逐图标准差 |
+|---|---:|---:|
+| MI | 3.52743 | 0.30746 |
+| VIF | 0.73922 | 0.06727 |
+| Qabf | 0.70114 | 0.04628 |
+| Qy | 0.86231 | 0.07092 |
+| CC | 0.85324 | 0.03467 |
+| EN | 5.47110 | 0.64170 |
+| SCD | 1.44106 | 0.03009 |
+
+训练耗时 42.82 分钟。曲线为训练日志中每 100 步记录的窗口均值，含首步。
+
+### 训练后半程与论文对照
+
+| 截至步数 | 最近 1,000 步总训练损失均值 | 外层融合损失均值 | 内层重建 L1 均值 |
+|---:|---:|---:|---:|
+| 3,000 | 31.94909 | 31.82600 | 0.006154 |
+| 6,000 | 29.95499 | 29.88572 | 0.003464 |
+| 8,000 | 29.45306 | 29.39879 | 0.002714 |
+| 10,000 | 29.24836 | 29.20336 | 0.002250 |
+
+6,000 到 10,000 步的窗口均值，总损失再降 2.36%，外层融合损失再降 2.28%，内层重建 L1 再降约 35%。6,000 步可视为融合训练开始趋缓的位置。中间步数没有独立验证指标，测试表现是否已经稳定尚未验证。
+
+论文图 3 的 MIF 行报告 MI、VIF、SCD、CC、Qabf 的逐图分布，并用标记标出均值与中位数。正文没有列出这些均值的精确数值，作者的测试 ID 也未核实到。本地的 20 对结果可以与图 3 按指标名称对照，无法计算严格的同测试集复现差值。SCD 由最终 G 权重补测，逐张确认生成的 20 张融合 PNG 与初次评测一致。[论文图 3](https://openaccess.thecvf.com/content/CVPR2026/papers/Li_UniFusion_A_Unified_Image_Fusion_Framework_with_Robust_Representation_and_CVPR_2026_paper.pdf#page=6)
+
+![训练步数与损失](experiments/pet_mri/results/original-4to1/loss-vs-step.png)
+
+[逐图指标](experiments/pet_mri/results/original-4to1/metrics.csv) · [训练损失 CSV](experiments/pet_mri/results/original-4to1/training-loss.csv) · [汇总](experiments/pet_mri/results/original-4to1/summary.json) · [G 权重](checkpoints/petmri249-xattn-bilevel-rec4-in8e-4-out2e-4-r4to1-10k-s0-G.pth) · [训练命令](experiments/pet_mri/README.md)

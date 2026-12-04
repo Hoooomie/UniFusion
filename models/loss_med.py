@@ -106,21 +106,18 @@ class L_rec(nn.Module):
         l_rec = 0.5*L_rec1+0.5*L_rec2
         return l_rec
     
-class fusion_loss_med_rec(nn.Module):
+class fusion_loss_med_rec(fusion_loss_med):
+    reconstruction_weight = 20
+
     def __init__(self):
         super(fusion_loss_med_rec, self).__init__()
-        self.L_Grad = L_Grad()
-        self.L_Inten = L_Intensity()
-        self.L_SSIM = L_SSIM()
         self.L_rec = L_rec()
 
-        # print(1)
+    def fusion_terms(self, image_A, image_B, fused):
+        return super().forward(image_A, image_B, fused)
+
     def forward(self, image_A, image_B, image_fused):
-        # image_A represents MRI image
-        image_fused,rec_A,rec_B = image_fused
-        loss_l1 = 20 * self.L_Inten(image_A, image_B, image_fused)
-        loss_gradient = 100 * self.L_Grad(image_A, image_B, image_fused)
-        loss_SSIM = 50 * (1 - self.L_SSIM(image_A, image_B, image_fused))
-        loss_rec = 20 * self.L_rec(image_A, image_B, rec_A, rec_B)
-        fusion_loss = loss_l1 + loss_gradient + loss_SSIM + loss_rec
-        return fusion_loss, loss_gradient, loss_l1, loss_SSIM, loss_rec
+        fused, rec_A, rec_B = image_fused
+        fusion_loss, *components = self.fusion_terms(image_A, image_B, fused)
+        loss_rec = self.reconstruction_weight * self.L_rec(image_A, image_B, rec_A, rec_B)
+        return fusion_loss + loss_rec, *components, loss_rec

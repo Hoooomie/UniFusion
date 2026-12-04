@@ -51,6 +51,22 @@ M3FD 发布方列有 4,200 对完整数据和 300 对融合评测图。论文和
 
 `testsets.rar` 内部顶层名是 `trainsets`。其 README 提示把训练数据放进这个目录，包里未见明确标注每个任务训练、验证和测试样本的清单。本地项目此前的 M3FD 来自独立下载。网盘的 300 对 M3FD 与本地官方测试包的文件名和 CRC 全部对应。本地的训练数据来自额外下载的 M3FD 完整数据镜像。BaiduNet（本地 `BaiduNet`） · [本地 M3FD 划分](experiments/vif_m3fd/splits/m3fd-3900-300.json)
 
+### PET–MRI 可参考的 249／20 协议
+
+SwinFusion 论文明确从 Harvard Medical 数据中选取 **249 对 PET–MRI 图像训练、20 对测试**。另一篇医学融合论文也报告了这个配置。UniFusion 的正文没有给出这两个数或对应清单。我们的网盘包中，`MIF/A`、`MIF/B` 各有 764 张，随包有 214 张编号融合结果。当前这些目录无法直接对应到 SwinFusion 的 249／20。可将该数量作为另建 Harvard PET–MRI 复现实验的参照，实际采用的 PET–MRI 对、病例分组与划分需要另外记录。[SwinFusion 论文][swin-pet] · [SwinFusion 数据准备说明][swin-data] · [另一项 249／20 实验][dual-pet] · [UniFusion §4.1][p41]
+
+### SwinFusion 原仓库核对
+
+已检查 SwinFusion 的 `ab8c9ee` 和其公开 Git 历史。附带的 `Dataset.zip` 只有目录和两份 README，PET–MRI 的训练、验证和测试目录都没有图像或文件清单。医学配置的 A 路是 `MRI`，B 路是 PET 的亮度通道 `PET_Y`。[数据包][swin-zip] · [医学配置][swin-config]
+
+论文写的是 249 对训练、20 对测试。公开的多次训练日志记录的是 `Number of train images: 269`。日志没有样本 ID，无法确认代码读入的 269 对与论文中的 269 对是否相同，也无法据此判断是否有划分重叠。[训练日志][swin-log]
+
+作者在 issue #7 说数据参考了 U2Fusion 和 EMFusion，训练和测试是随机划分的，似乎没有备份。原始配对和划分仍缺少可核实的清单。[作者回复][swin-issue]
+
+另一个公开 Harvard 数据镜像的 `PET-MRI.zip` 有 269 对同名的 MRI/PET 图像。269 个 ID 在 UniFusion 网盘的 `MIF/A` 和 `MIF/B` 里也都能找到。镜像压缩包没有训练／测试分目录，SwinFusion 也未公开样本 ID，因此只能确认这是可取得的 269 对候选数据。压缩包 SHA-256 为 `ae1108327a6a006380cf89792bd6f19e06eec92818165f33d1859dd231fc31ec`。[Harvard 数据镜像][harvard-pet-269]
+
+本地已用这批 269 对图像建立固定的 249／20 划分。测试 ID 由种子 0 从排序后的图对 ID 随机抽取，余下 249 对用于训练。两组无相同 ID 或相同文件 SHA-256。三个文件名前缀在两组中均出现，病例级独立性尚未核实。[固定划分清单](experiments/pet_mri/splits/harvard-pet-mri-249-20-seed0.json)
+
 ## 2. 优化、训练和运行设置
 
 | 核对项 | 论文 | 上游仓库 |
@@ -175,4 +191,12 @@ M3FD 发布方列有 4,200 对完整数据和 300 对融合评测图。论文和
 [m3fd]: https://github.com/JinyuanLiu-CV/TarDAL#m3fd-dataset
 [mefb]: https://github.com/xingchenzhang/MEFB#dataset
 [harvard]: https://www.hms.harvard.edu/aanlib/home.html
+[swin-pet]: https://www.researchgate.net/publication/361608928_SwinFusion_Cross-domain_Long-range_Learning_for_General_Image_Fusion_via_Swin_Transformer
+[swin-data]: https://github.com/Linfeng-Tang/SwinFusion#medical-image-fusion-med
+[dual-pet]: https://pmc.ncbi.nlm.nih.gov/articles/PMC11876600/
+[swin-zip]: https://github.com/Linfeng-Tang/SwinFusion/blob/ab8c9ee46a4111527b9b55b6d0e77715f2593ada/Dataset.zip
+[swin-config]: https://github.com/Linfeng-Tang/SwinFusion/blob/ab8c9ee46a4111527b9b55b6d0e77715f2593ada/options/swinir/train_swinfusion_med.json#L23-L49
+[swin-log]: https://github.com/Linfeng-Tang/SwinFusion/blob/ab8c9ee46a4111527b9b55b6d0e77715f2593ada/Model/Medical_Fusion-PET-MRI/Medical_Fusion/train.log#L94
+[swin-issue]: https://github.com/Linfeng-Tang/SwinFusion/issues/7
+[harvard-pet-269]: https://github.com/HaoZhang1018/Harvard-Medical-Image-Dataset/blob/488798f7762b91542787f150a7b116b79d9bbb6c/PET-MRI/PET-MRI.zip
 [upstream-main]: https://api.github.com/repos/dusongcheng/UniFusion/commits/main

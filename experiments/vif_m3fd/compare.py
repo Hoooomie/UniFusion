@@ -1,4 +1,4 @@
-"""Matched four-GPU training and evaluation for the two UniFusion variants."""
+"""Matched distributed training and evaluation for the UniFusion variants."""
 
 import argparse
 from contextlib import contextmanager
@@ -85,7 +85,11 @@ def build_model(variant, seed, initialize, rec_depth=2):
     return model
 
 
-def dataset(split, patch_size=128, split_manifest=None):
+def dataset(split, patch_size=128, split_manifest=None, task="vif"):
+    if task == "pet-mri":
+        from data.dataset_pet_mri import PETMRIDataset
+
+        return PETMRIDataset(ROOT / "data/PET-MRI", split, split_manifest, patch_size)
     folder = DATA / split
     settings = dict_to_nonedict(dict(
         name=f"M3FD {split}", dataset_type="vif", phase=split,
@@ -137,14 +141,14 @@ def bilevel_step(model, wrapped, optimizers, loss_fn, a, b, amp):
     fusion, *components = loss_fn.fusion_terms(a, b, fused.float()[..., :a.shape[-2], :a.shape[-1]])
     fusion.backward()
     outer.step()
-    scaled_rec = rec.detach() * 5
+    scaled_rec = rec.detach() * getattr(loss_fn, "reconstruction_weight", 5)
     return fusion.detach() + scaled_rec, *components, scaled_rec
 
 
 def train(args, device, rank, world):
     dist.init_process_group("nccl", device_id=device)
     torch.set_float32_matmul_precision("high")
-    train_set = dataset("train", args.patch_size, args.split_manifest)
+    train_set = dataset("train", args.patch_size, args.split_manifest, args.task)
     sampler = DistributedSampler(train_set, num_replicas=world, rank=rank, seed=args.seed, drop_last=True)
     rng = torch.Generator()
     loader = DataLoader(
@@ -178,12 +182,19 @@ def train(args, device, rank, world):
     schedules = {k: torch.optim.lr_scheduler.LambdaLR(opt, lambda step: 0.1 ** (step / args.steps))
                  for k, opt in optimizers.items()}
     ema = {k: param.detach().clone() for k, param in ema_parameters.items()}
-    loss_fn = fusion_loss_vif_rec().to(device)
+    if args.task == "pet-mri":
+        from models.loss_med import fusion_loss_med_rec
+
+        loss_fn = fusion_loss_med_rec().to(device)
+    else:
+        loss_fn = fusion_loss_vif_rec().to(device)
     previous = 0
     elapsed = 0.0
     latest = args.output / "latest.pt"
     signature = dict(variant=args.variant, steps=args.steps, world=world, batch=args.batch,
                      workers=args.workers, seed=args.seed, amp=args.amp)
+    if args.task != "vif":
+        signature["task"] = args.task
     if args.rec_depth != 2 or args.patch_size != 128 or bilevel:
         signature.update(rec_depth=args.rec_depth, patch_size=args.patch_size, optimization=args.optimization)
     if bilevel:
@@ -308,6 +319,8 @@ def load_evaluation_model(args, rank):
     state = torch.load(args.output / "final.pt", map_location="cpu", weights_only=True)
     if state["step"] != args.steps or state["protocol"]["variant"] != args.variant:
         raise ValueError("Evaluation requires the matching final checkpoint.")
+    if state["protocol"].get("task", "vif") != args.task:
+        raise ValueError("Training and evaluation must use the same task.")
     split_hash = hashlib.sha256(args.split_manifest.read_bytes()).hexdigest() if args.split_manifest else None
     if state["protocol"].get("split_manifest_sha256") != split_hash:
         raise ValueError("Training and evaluation must use the same split manifest.")
@@ -324,11 +337,11 @@ def load_evaluation_model(args, rank):
 
 @torch.inference_mode()
 def evaluate(args, device, rank, world):
-    from Metric_torch import Qabf_function, Qy_function, VIF_function
+    from Metric_torch import CC_function, EN_function, Qabf_function, Qy_function, SCD_function, VIF_function
 
     model = load_evaluation_model(args, rank)
     model.eval().to(device)
-    test_set = dataset("test", split_manifest=args.split_manifest)
+    test_set = dataset("test", split_manifest=args.split_manifest, task=args.task)
     image_dir = args.output / "fused"
     image_dir.mkdir(exist_ok=True)
     rows = []
@@ -353,18 +366,31 @@ def evaluate(args, device, rank, world):
             fused[0].float().clamp(0, 1).mul(255).round().to(torch.uint8).permute(1, 2, 0).cpu().numpy()
         )
         name = Path(pair["A_path"]).stem
-        picture.save(image_dir / (name + ".png"))
         with Image.open(pair["A_path"]) as source_a, Image.open(pair["B_path"]) as source_b:
-            ir, vi = np.asarray(source_a.convert("L")), np.asarray(source_b.convert("L"))
-        out = np.asarray(picture.convert("L"))
-        tensors = [torch.tensor(pixels, device=device, dtype=torch.float32) for pixels in (ir, vi, out)]
+            a_gray = np.asarray(source_a.convert("L"))
+            gray_picture = picture.convert("L")
+            if args.task == "pet-mri":
+                b_y, cb, cr = source_b.convert("YCbCr").split()
+                b_gray = np.asarray(b_y)
+                picture = Image.merge("YCbCr", (gray_picture, cb, cr)).convert("RGB")
+            else:
+                b_gray = np.asarray(source_b.convert("L"))
+        picture.save(image_dir / (name + ".png"))
+        out = np.asarray(gray_picture)
+        tensors = [torch.tensor(pixels, device=device, dtype=torch.float32) for pixels in (a_gray, b_gray, out)]
         with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
             scores = dict(
-                MI=float(mutual_information(ir, out) + mutual_information(vi, out)),
+                MI=float(mutual_information(a_gray, out) + mutual_information(b_gray, out)),
                 VIF=float(VIF_function(*tensors)),
-                Qabf=float(Qabf_function(*(x.astype(np.float64) for x in (ir, vi, out)))),
+                Qabf=float(Qabf_function(*(x.astype(np.float64) for x in (a_gray, b_gray, out)))),
                 Qy=float(Qy_function(*tensors)),
             )
+            if args.task == "pet-mri":
+                scores.update(
+                    CC=float(CC_function(*tensors)),
+                    EN=float(EN_function(tensors[-1])),
+                    SCD=float(SCD_function(*tensors)),
+                )
         if not all(map(math.isfinite, scores.values())):
             raise FloatingPointError(f"Non-finite metric for {name}: {scores}")
         rows.append(dict(id=name, height=out.shape[0], width=out.shape[1], inference_seconds=inference_seconds, **scores))
@@ -383,13 +409,14 @@ def evaluate(args, device, rank, world):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("train", "test"))
+    parser.add_argument("--task", choices=("vif", "pet-mri"), default="vif")
     parser.add_argument("--variant", choices=("original", "joint"), required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path, help="In test mode, evaluate a standalone G state_dict.")
     parser.add_argument("--steps", type=int, default=10000)
     parser.add_argument("--batch", type=int, default=16)
     parser.add_argument("--patch-size", type=int, default=128)
-    parser.add_argument("--split-manifest", type=Path, help="Filtered IDs within the validated M3FD partitions.")
+    parser.add_argument("--split-manifest", type=Path, help="Fixed train and test image IDs.")
     parser.add_argument("--rec-depth", type=int, choices=(2, 4), default=2)
     parser.add_argument("--checkpoint-reconstruction", action="store_true")
     parser.add_argument("--optimization", choices=("joint", "bilevel"), default="joint")
@@ -400,6 +427,8 @@ def main():
     parser.add_argument("--save-every", type=int, default=500, choices=(100, 500, 1000))
     parser.add_argument("--amp", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
+    if args.task == "pet-mri" and (args.split_manifest is None or not args.split_manifest.is_file()):
+        parser.error("--task pet-mri requires an existing --split-manifest.")
     if args.checkpoint is not None and (args.mode != "test" or not args.checkpoint.is_file()):
         parser.error("--checkpoint must point to an existing G checkpoint and can only be used in test mode.")
     rank, world = int(os.environ["LOCAL_RANK"]), int(os.environ["WORLD_SIZE"])
