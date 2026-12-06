@@ -483,3 +483,53 @@ MRI 与 PET 的 Y 通道用于训练。外层医学融合损失的强度、梯�
 ![微调损失、层系数和验证指标](runs/vif_m3fd/layer-mix-finetune/learning-curves.png)
 
 [验证逐图 CSV](runs/vif_m3fd/layer-mix-finetune/validation-per-pair.csv) · [测试逐图 CSV](runs/vif_m3fd/layer-mix-finetune/test-per-pair.csv) · [测试汇总](runs/vif_m3fd/layer-mix-finetune/test-summary.json) · [选步记录](runs/vif_m3fd/layer-mix-finetune/selection.json) · [固定组 500 步权重](runs/vif_m3fd/layer-mix-finetune/fixed/500_G.pth) · [可学习组 500 步权重](runs/vif_m3fd/layer-mix-finetune/learned/500_G.pth)
+
+## EVAFusion 奖励实验
+
+冻结 EVAFusion 评分器参数，保留评分器对融合图的梯度。外层损失为 `L_fuse − λR(IR, VIS, F)`，内层仍做源图重建。CPU FP32 梯度检查中，三个训练裁块均测到从奖励经融合图回到 Fusion 参数的有限非零梯度。λ=0.01 时，加权奖励梯度范数约为原外层梯度的 0.91%–5.56%。[梯度检查记录](runs/reward-gradient/gradient-result.json)
+
+### 500 步微调
+
+前三组均从同一 ViT-S/16 原版 4:1 G 出发，各用 4 卡、全局 batch 16、种子 2026，内外层学习率为 8e-5／2e-5。下表为 M3FD 官方 300 对的 500 步结果。
+
+| 微调组 | MI ↑ | VIF ↑ | Qabf ↑ | Qy ↑ |
+|---|---:|---:|---:|---:|
+| 无奖励 · 4 卡 | 3.82012 | 0.90213 | 0.63552 | 0.97760 |
+| λ=0.001 · 4 卡 | 3.82057 | 0.90216 | 0.63559 | 0.97755 |
+| λ=0.01 · 4 卡 | 3.81417 | 0.90146 | 0.63536 | 0.97768 |
+| λ=0.01 · 历史 8 卡 | 3.80582 | 0.93922 | 0.62650 | 0.97043 |
+
+在同为 4 卡的对照中，两档奖励的四项变化均很小。历史 8 卡组的 VIF 较高，同时训练卡数和每卡 batch 不同，这一差异无法单独归因于奖励。250 步结果和逐图配对区间见汇总文件。[4 卡配对评测](runs/vif_m3fd/reward-0p001-paired-500/summary.json) · [历史 8 卡评测](runs/vif_m3fd/reward-0p01-500/evaluation-summary.json)
+
+### λ=0.01 从头训练与逐图诊断
+
+奖励组从头训练 10,000 步。可训练参数重新初始化，DINOv3 使用冻结的预训练权重。历史无奖励 4:1 基线用 4 卡，奖励组用 8 卡，两组全局 batch 均为 16。
+
+| M3FD 300 对 | MI ↑ | VIF ↑ | Qabf ↑ | Qy ↑ |
+|---|---:|---:|---:|---:|
+| 原版 4:1 | 3.81014 | 0.92254 | 0.63335 | 0.97589 |
+| λ=0.01 从头训练 | 2.96424 | 0.78888 | 0.61885 | 0.95883 |
+
+逐图差值为奖励版减基线。300 对里有 257 对 MI 下降。以下按 ΔMI 升序抽取跌幅最大的 10 对，以及中位数附近的第 146–155 名。每行依次为红外、可见光、基线融合图、奖励版融合图。奖励重算沿用训练时的 EVAFusion 权重、384×384 预处理与标量公式，输入为评测保存的整图 PNG。
+
+| 样本 | 平均 ΔMI | 基线奖励 | 奖励版奖励 | 平均 Δ奖励 |
+|---|---:|---:|---:|---:|
+| 全部 300 对 | −0.84590 | 4.36534 | 4.18891 | −0.17643 |
+| MI 跌幅最大 10 对 | −2.09264 | 4.35398 | 4.12702 | −0.22696 |
+| ΔMI 中位数附近 10 对 | −0.92386 | 4.44563 | 4.22443 | −0.22120 |
+
+奖励分只在 16/300 对上提高，入选的 20 对均下降。现有结果显示，该训练配置在这批测试整图上的传统指标和奖励分都变差，训练卡数差异仍是归因上的限制。
+
+![MI 跌幅最大的 10 对，红外、可见光、基线、奖励版](runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/scene-comparison/largest-mi-drops.png)
+
+![ΔMI 接近中位数的 10 对，红外、可见光、基线、奖励版](runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/scene-comparison/median-mi-scenes.png)
+
+[300 对逐图数据](runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/scene-comparison/all-300.csv) · [入选 20 对](runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/scene-comparison/selected-20.csv) · [四项指标与配对区间](runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/summary.json)
+
+## MLLM 四图盲评
+
+用 T1 的 Qwen3.8-Flash-Next-FP8 输入源红外、源可见光和两个匿名融合候选。每对交换 A/B 顺序，平局与换序不一致分别统计。已完成的试点用原版 4:1 和窗口化 MoT 4:1 的 20 对真实输出，另用 3 对模糊对照和 3 对同图对照，共 52 次请求。
+
+真实样本中，两次均选原版 5 对、均选 MoT 0 对、均判平局 7 对，换序后不一致 8 对。3 对模糊对照两次均选清晰图，3 对同图对照两次均判平局。当前结果用于描述评审的可用性与顺序敏感性，仍缺人工校准。奖励版与匹配无奖励组的独立盲评待做。[盲评协议与结果](runs/p0-two-day/README.md) · [原始答复](runs/p0-two-day/judge.jsonl) · [与传统指标的逐图对照](runs/p0-two-day/judge-vs-metrics.csv)
+
+后续奖励改进可先检验训练裁块和测试整图的奖励是否同向，并拆看热目标保留、纹理、清晰度和伪影分量。若再改奖励公式或训练预处理，用同一初始权重、卡数和数据顺序保留无奖励对照，并在同一批候选上复用双顺序盲评。上述两项为后续方案。
