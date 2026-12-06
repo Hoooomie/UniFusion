@@ -9,14 +9,15 @@ from torch.nn import functional as F
 from models.network_dinov3 import DinoV3_UNet, FeedForward, LayerNorm, Reconstruction, TransformerBlock
 
 
-def load_dino_backbone(weights=None):
+def load_dino_backbone(weights=None, *, backbone="vits16"):
     # Import the vendored backbone directly so optional detection and segmentation heads are not loaded.
     repo_dir = str(Path(__file__).resolve().parents[1] / "dinov3")
     sys.path.insert(0, repo_dir)
     try:
-        from dinov3.hub.backbones import dinov3_vits16
+        from dinov3.hub.backbones import dinov3_vitb16, dinov3_vits16
 
-        extractor = dinov3_vits16(pretrained=False)
+        constructor = {"vits16": dinov3_vits16, "vitb16": dinov3_vitb16}[backbone]
+        extractor = constructor(pretrained=False)
     finally:
         sys.path.remove(repo_dir)
     if weights is not None:

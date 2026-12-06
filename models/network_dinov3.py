@@ -275,7 +275,7 @@ class DinoV3_UNet(nn.Module):
         self.input_skip_conv = ConvBlock(3, embed_dim // 16, kernel_size=3, stride=1, padding=1)
         self.final_conv = nn.Conv2d(embed_dim // 16 * 2, dim, kernel_size=1, stride=1, padding=0)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, *, mix_logit=None) -> torch.Tensor:
         img_h, img_w = x.shape[-2:]
         
         # --- Encoder Forward Pass ---
@@ -297,7 +297,11 @@ class DinoV3_UNet(nn.Module):
 
         # --- Decoder ---
         # First level fusion
-        f8_11 = self.upconv1(f8 + f11)
+        deep = f8 + f11
+        if mix_logit is not None:
+            shift = (mix_logit / 2).tanh()
+            deep = (deep.float() + shift * (f8.float() - f11.float())).to(deep.dtype)
+        f8_11 = self.upconv1(deep)
         f5_up = self.upconv2(f5)
         f2_up = self.upconv3(f2)
 
@@ -404,6 +408,17 @@ class DinoFusion(nn.Module):
 
         self.apply(self._init_weights)
         self.lock_backbone()
+        self.register_parameter("layer_mix_logits", None)
+
+    def enable_layer_mix(self):
+        if self.layer_mix_logits is None:
+            self.layer_mix_logits = nn.Parameter(self.conv_last1.weight.new_zeros(2))
+
+    def layer_mix_ratios(self):
+        if self.layer_mix_logits is None:
+            return [[1.0, 1.0], [1.0, 1.0]]
+        shift = (self.layer_mix_logits.detach() / 2).tanh()
+        return torch.stack((1 + shift, 1 - shift), dim=1).tolist()
 
     def lock_backbone(self):
         for p in self.extractor.parameters():
@@ -446,7 +461,7 @@ class DinoFusion(nn.Module):
     def representation_modules(self):
         return self.dino_proessor_A, self.dino_proessor_B, self.recA, self.recB
 
-    def encode(self, A, B):
+    def encode(self, A, B, *, train_layer_mix=False):
         A = self.process(A)
         B = self.process(B)
         # print("Initializing the model")
@@ -470,7 +485,12 @@ class DinoFusion(nn.Module):
         # x = self.conv_A(x)
         # y = self.conv_B(y)
 
-        return self.dino_proessor_A(x), self.dino_proessor_B(y)
+        logits = self.layer_mix_logits
+        if logits is None:
+            return self.dino_proessor_A(x), self.dino_proessor_B(y)
+        if not train_layer_mix:
+            logits = logits.detach()
+        return self.dino_proessor_A(x, mix_logit=logits[0]), self.dino_proessor_B(y, mix_logit=logits[1])
 
     def fuse(self, x, y):
         x = self.crossformer_A0(x,y)
@@ -493,6 +513,8 @@ class DinoFusion(nn.Module):
     def forward(self, a, b, *, stage="full"):
         if stage == "fusion":
             return self.fuse(a, b)
+        if stage == "layer_mix_fusion":
+            return self.fuse(*self.encode(a, b, train_layer_mix=True))
         h, w = a.shape[-2:]
         x, y = self.encode(a, b)
         rec = (self.recA(x)[:, :, :h, :w], self.recB(y)[:, :, :h, :w])

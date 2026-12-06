@@ -32,7 +32,10 @@ from models.network_dinov3_joint import DinoJointFusion, load_dino_backbone
 from utils.utils_option import dict_to_nonedict
 
 DATA = ROOT / "data/M3FD"
-WEIGHTS = ROOT / "weights/dinov3_vits16_pretrain_lvd1689m-08c60483.pth"
+BACKBONE_WEIGHTS = {
+    "vits16": ROOT / "weights/dinov3_vits16_pretrain_lvd1689m-08c60483.pth",
+    "vitb16": ROOT / "weights/dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth",
+}
 MIN_FREE = 30 * 1024**3
 METRICS = ("MI", "VIF", "Qabf", "Qy")
 
@@ -48,9 +51,9 @@ def seed_all(seed):
     torch.manual_seed(seed)
 
 
-def build_model(variant, seed, initialize, rec_depth=2):
+def build_model(variant, seed, initialize, rec_depth=2, *, backbone="vits16"):
     seed_all(seed)
-    extractor = load_dino_backbone()
+    extractor = load_dino_backbone(backbone=backbone)
     common = dict(extractor=extractor, embed_dim=64, in_chans=3, img_range=1.0, rec_depth=rec_depth)
     if not initialize:
         if variant == "original":
@@ -60,7 +63,7 @@ def build_model(variant, seed, initialize, rec_depth=2):
     original = DinoFusion(**common)
     # The original constructor reinitializes nn.Linear modules throughout the extractor.
     # Restoring after construction gives both experiments the same frozen pretrained backbone.
-    extractor.load_state_dict(torch.load(WEIGHTS, map_location="cpu", weights_only=True))
+    extractor.load_state_dict(torch.load(BACKBONE_WEIGHTS[backbone], map_location="cpu", weights_only=True))
     extractor.eval()
     shared = {
         "extract_a": original.dino_proessor_A,
@@ -123,26 +126,63 @@ def keep_batchnorm_buffers(model):
             module.track_running_stats = True
 
 
-def bilevel_step(model, wrapped, optimizers, loss_fn, a, b, amp):
+@contextmanager
+def freeze_representation_parameters(model):
+    parameters = [p for module in model.representation_modules() for p in module.parameters() if p.requires_grad]
+    for param in parameters:
+        param.requires_grad_(False)
+    try:
+        yield
+    finally:
+        for param in parameters:
+            param.requires_grad_(True)
+
+
+def bilevel_step(model, wrapped, optimizers, loss_fn, a, b, amp, check_gradients=False,
+                 reward=None, reward_weight=0):
     inner, outer = optimizers["inner"], optimizers["outer"]
+    outer.zero_grad(set_to_none=True)
     inner.zero_grad(set_to_none=True)
     with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp):
         rec_a, rec_b = wrapped(a, b, stage="reconstruction")
     rec = loss_fn.L_rec(a, b, rec_a.float(), rec_b.float())
     rec.backward()
+    logits = getattr(model, "layer_mix_logits", None)
+    if check_gradients and logits is not None and logits.grad is not None:
+        raise RuntimeError("The reconstruction loss unexpectedly updated layer-mix gradients.")
     inner.step()
     inner.zero_grad(set_to_none=True)
 
-    outer.zero_grad(set_to_none=True)
     with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp):
-        with torch.no_grad(), keep_batchnorm_buffers(model):
-            x, y = model.encode(a, b)
-        fused = wrapped(x, y, stage="fusion")
-    fusion, *components = loss_fn.fusion_terms(a, b, fused.float()[..., :a.shape[-2], :a.shape[-1]])
+        if logits is None:
+            with torch.no_grad(), keep_batchnorm_buffers(model):
+                x, y = model.encode(a, b)
+            fused = wrapped(x, y, stage="fusion")
+        else:
+            with freeze_representation_parameters(model), keep_batchnorm_buffers(model):
+                fused = wrapped(a, b, stage="layer_mix_fusion")
+    fused = fused.float()[..., :a.shape[-2], :a.shape[-1]]
+    fusion, *components = loss_fn.fusion_terms(a, b, fused)
+    if reward is not None:
+        score = reward(a, b, fused)
+        term = -reward_weight * score
+        if check_gradients:
+            gradient, = torch.autograd.grad(term, fused, retain_graph=True)
+            if not gradient.isfinite().all() or not (gradient != 0).any():
+                raise RuntimeError("Expected a finite, nonzero reward gradient on the fusion output.")
+        fusion = fusion + term
     fusion.backward()
+    if check_gradients and logits is not None:
+        if logits.grad is None or not logits.grad.isfinite().all() or not (logits.grad != 0).all():
+            raise RuntimeError(f"Expected finite nonzero fusion gradients for both layer logits: {logits.grad}")
+        if any(p.grad is not None for p in optimizers["inner"].param_groups[0]["params"]):
+            raise RuntimeError("The fusion loss unexpectedly updated representation gradients.")
     outer.step()
     scaled_rec = rec.detach() * getattr(loss_fn, "reconstruction_weight", 5)
-    return fusion.detach() + scaled_rec, *components, scaled_rec
+    values = (fusion.detach() + scaled_rec, *components, scaled_rec)
+    if reward is not None:
+        return (*values, score.detach(), term.detach())
+    return values
 
 
 def train(args, device, rank, world):
@@ -157,7 +197,15 @@ def train(args, device, rank, world):
     )
     if not len(loader):
         raise RuntimeError("There is no full batch in the training split.")
-    model = build_model(args.variant, args.seed, initialize=True, rec_depth=args.rec_depth).to(device)
+    init_checkpoint = args.init_checkpoint
+    model = build_model(args.variant, args.seed, initialize=init_checkpoint is None,
+                        rec_depth=args.rec_depth, backbone=args.backbone)
+    if init_checkpoint is not None:
+        model.load_state_dict(torch.load(init_checkpoint, map_location="cpu", weights_only=True), strict=True)
+        model.shared_init_sha256 = hashlib.sha256(init_checkpoint.read_bytes()).hexdigest()
+    if args.layer_mix:
+        model.enable_layer_mix()
+    model.to(device)
     for module in model.modules():
         if isinstance(module, Reconstruction):
             module.checkpoint_activations = args.checkpoint_reconstruction
@@ -171,15 +219,18 @@ def train(args, device, rank, world):
         inner_ids = {id(p) for module in model.representation_modules() for p in module.parameters()}
         inner = [p for p in named.values() if id(p) in inner_ids]
         outer = {name: p for name, p in named.items() if id(p) not in inner_ids}
+        outer_groups = [{"params": [p for k, p in outer.items() if k != "layer_mix_logits"]}]
+        if args.layer_mix:
+            outer_groups.append({"params": [model.layer_mix_logits], "lr": args.layer_mix_lr})
         optimizers = {
             "inner": torch.optim.Adam(inner, lr=args.inner_lr, fused=True),
-            "outer": torch.optim.Adam(outer.values(), lr=2e-4, fused=True),
+            "outer": torch.optim.Adam(outer_groups, lr=args.outer_lr, fused=True),
         }
         ema_parameters = outer
     else:
         optimizers = {"joint": torch.optim.Adam(named.values(), lr=2e-4, fused=True)}
         ema_parameters = named
-    schedules = {k: torch.optim.lr_scheduler.LambdaLR(opt, lambda step: 0.1 ** (step / args.steps))
+    schedules = {k: torch.optim.lr_scheduler.LambdaLR(opt, lambda step: args.lr_final_multiplier ** (step / args.steps))
                  for k, opt in optimizers.items()}
     ema = {k: param.detach().clone() for k, param in ema_parameters.items()}
     if args.task == "pet-mri":
@@ -188,6 +239,11 @@ def train(args, device, rank, world):
         loss_fn = fusion_loss_med_rec().to(device)
     else:
         loss_fn = fusion_loss_vif_rec().to(device)
+    reward = None
+    if args.reward_checkpoint is not None:
+        from reward_adapter import FusionReward
+
+        reward = FusionReward(args.reward_checkpoint).to(device).eval()
     previous = 0
     elapsed = 0.0
     latest = args.output / "latest.pt"
@@ -195,6 +251,8 @@ def train(args, device, rank, world):
                      workers=args.workers, seed=args.seed, amp=args.amp)
     if args.task != "vif":
         signature["task"] = args.task
+    if args.backbone != "vits16":
+        signature["backbone"] = args.backbone
     if args.rec_depth != 2 or args.patch_size != 128 or bilevel:
         signature.update(rec_depth=args.rec_depth, patch_size=args.patch_size, optimization=args.optimization)
     if bilevel:
@@ -203,6 +261,18 @@ def train(args, device, rank, world):
         signature["checkpoint_reconstruction"] = True
     if args.split_manifest is not None:
         signature["split_manifest_sha256"] = hashlib.sha256(args.split_manifest.read_bytes()).hexdigest()
+    if init_checkpoint is not None:
+        signature.update(init_checkpoint_sha256=model.shared_init_sha256, outer_lr=args.outer_lr,
+                         lr_final_multiplier=args.lr_final_multiplier, layer_mix=args.layer_mix,
+                         snapshot_steps=args.snapshot_steps)
+        if args.layer_mix:
+            signature["layer_mix_lr"] = args.layer_mix_lr
+    if reward is not None:
+        manifest = json.loads(args.reward_checkpoint.with_name("checkpoint_manifest.json").read_text())
+        signature.update(reward_checkpoint_sha256=manifest["sha256"], reward_weight=args.reward_weight,
+                         reward_preprocess="processor", reward_precision="fp32")
+    if args.snapshot_steps:
+        signature["snapshot_steps"] = args.snapshot_steps
     if latest.exists():
         state = torch.load(latest, map_location="cpu", weights_only=True)
         if state["protocol"] != signature:
@@ -240,7 +310,7 @@ def train(args, device, rank, world):
             os.link(latest, final)
 
     start = perf_counter()
-    loss_window = torch.zeros(5, device=device)
+    loss_window = torch.zeros(7 if reward is not None else 5, device=device)
     updates = 0
     step = previous
     epoch, skip = divmod(previous, len(loader))
@@ -255,7 +325,9 @@ def train(args, device, rank, world):
             step += 1
             a, b = (pair[key].to(device, non_blocking=True) for key in ("A", "B"))
             if bilevel:
-                losses = bilevel_step(model, wrapped, optimizers, loss_fn, a, b, args.amp)
+                losses = bilevel_step(model, wrapped, optimizers, loss_fn, a, b, args.amp,
+                                      check_gradients=step == 1 and (args.layer_mix or reward is not None),
+                                      reward=reward, reward_weight=args.reward_weight)
             else:
                 optimizer = optimizers["joint"]
                 optimizer.zero_grad(set_to_none=True)
@@ -270,7 +342,7 @@ def train(args, device, rank, world):
                 torch._foreach_lerp_(list(ema.values()), list(ema_parameters.values()), 0.001)
             loss_window += torch.stack([value.detach() for value in losses])
             updates += 1
-            if step == previous + 1 or step % 100 == 0 or step == args.steps:
+            if step == previous + 1 or step % 100 == 0 or step == args.steps or step in args.snapshot_steps:
                 check_disk()
                 dist.all_reduce(loss_window)
                 mean = (loss_window / (world * updates)).tolist()
@@ -289,7 +361,19 @@ def train(args, device, rank, world):
                     shared_init_sha256=model.shared_init_sha256,
                 )
                 if rank == 0:
+                    if reward is not None:
+                        stats.update(reward_score=mean[5], weighted_reward_loss=mean[6])
+                    if init_checkpoint is not None:
+                        stats["layer_mix_ratios"] = model.layer_mix_ratios()
+                        stats["inner_lr"] = schedules["inner"].get_last_lr()[0]
+                        if args.layer_mix:
+                            stats["layer_mix_lr"] = schedules["outer"].get_last_lr()[1]
                     print("TRAIN " + json.dumps(stats), flush=True)
+                    if step in args.snapshot_steps:
+                        snapshot = args.output / f"{step}_G.pth"
+                        temporary = snapshot.with_suffix(".partial")
+                        torch.save(model.state_dict(), temporary)
+                        temporary.replace(snapshot)
                     if step % args.save_every == 0 or step == args.steps:
                         save(step, stats)
                 loss_window.zero_()
@@ -313,7 +397,10 @@ def mutual_information(a, f):
 def load_evaluation_model(args, rank):
     if args.checkpoint is not None:
         weights = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
-        model = build_model(args.variant, args.seed, initialize=False, rec_depth=args.rec_depth)
+        model = build_model(args.variant, args.seed, initialize=False, rec_depth=args.rec_depth,
+                            backbone=getattr(args, "backbone", "vits16"))
+        if "layer_mix_logits" in weights:
+            model.enable_layer_mix()
         model.load_state_dict(weights, strict=True)
         return model
     state = torch.load(args.output / "final.pt", map_location="cpu", weights_only=True)
@@ -324,7 +411,11 @@ def load_evaluation_model(args, rank):
     split_hash = hashlib.sha256(args.split_manifest.read_bytes()).hexdigest() if args.split_manifest else None
     if state["protocol"].get("split_manifest_sha256") != split_hash:
         raise ValueError("Training and evaluation must use the same split manifest.")
-    model = build_model(args.variant, args.seed, initialize=False, rec_depth=state["protocol"].get("rec_depth", 2))
+    model = build_model(args.variant, args.seed, initialize=False,
+                        rec_depth=state["protocol"].get("rec_depth", 2),
+                        backbone=state["protocol"].get("backbone", "vits16"))
+    if "layer_mix_logits" in state["model"]:
+        model.enable_layer_mix()
     model.load_state_dict(state["model"])
     inference_checkpoint = args.output / f"{args.steps}_G.pth"
     if rank == 0 and not inference_checkpoint.exists():
@@ -411,6 +502,7 @@ def main():
     parser.add_argument("mode", choices=("train", "test"))
     parser.add_argument("--task", choices=("vif", "pet-mri"), default="vif")
     parser.add_argument("--variant", choices=("original", "joint"), required=True)
+    parser.add_argument("--backbone", choices=tuple(BACKBONE_WEIGHTS), default="vits16")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path, help="In test mode, evaluate a standalone G state_dict.")
     parser.add_argument("--steps", type=int, default=10000)
@@ -421,6 +513,14 @@ def main():
     parser.add_argument("--checkpoint-reconstruction", action="store_true")
     parser.add_argument("--optimization", choices=("joint", "bilevel"), default="joint")
     parser.add_argument("--inner-lr", type=float, default=4e-4)
+    parser.add_argument("--init-checkpoint", type=Path, help="Initialize original bilevel fine-tuning from G weights.")
+    parser.add_argument("--outer-lr", type=float, default=2e-4)
+    parser.add_argument("--lr-final-multiplier", type=float, default=0.1)
+    parser.add_argument("--layer-mix", action="store_true")
+    parser.add_argument("--layer-mix-lr", type=float, default=2e-4)
+    parser.add_argument("--reward-checkpoint", type=Path)
+    parser.add_argument("--reward-weight", type=float, default=0.0)
+    parser.add_argument("--snapshot-steps", type=int, nargs="*", default=[])
     parser.add_argument("--cuda-memory-fraction", type=float)
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--seed", type=int, default=0)
@@ -436,8 +536,24 @@ def main():
         parser.error("The global batch must be divisible by the number of GPUs.")
     if args.patch_size < 16 or args.patch_size % 16 or args.steps < 1:
         parser.error("Use a positive step count and a patch size divisible by 16.")
-    if args.optimization == "bilevel" and (not math.isfinite(args.inner_lr) or args.inner_lr <= 2e-4):
-        parser.error("The bilevel inner learning rate must be finite and greater than the outer rate (2e-4).")
+    if args.optimization == "bilevel" and not (math.isfinite(args.inner_lr) and 0 < args.outer_lr < args.inner_lr):
+        parser.error("The bilevel inner learning rate must be finite and greater than the positive outer rate.")
+    if args.init_checkpoint is not None and not (args.mode == "train" and args.variant == "original"
+            and args.optimization == "bilevel" and args.init_checkpoint.is_file()):
+        parser.error("--init-checkpoint requires original bilevel training and an existing G state_dict.")
+    if (args.layer_mix or args.outer_lr != 2e-4 or args.lr_final_multiplier != 0.1) and not args.init_checkpoint:
+        parser.error("Fine-tuning options require --init-checkpoint.")
+    if not (math.isfinite(args.layer_mix_lr) and args.layer_mix_lr > 0 and 0 < args.lr_final_multiplier <= 1):
+        parser.error("Expected a positive finite layer-mix rate and a final multiplier in (0, 1].")
+    if any(step < 1 or step > args.steps for step in args.snapshot_steps):
+        parser.error("Snapshot steps must be within the training run.")
+    if args.reward_checkpoint is not None:
+        if not (args.mode == "train" and args.variant == "original" and args.optimization == "bilevel"
+                and args.task == "vif" and args.reward_checkpoint.is_file()
+                and math.isfinite(args.reward_weight) and args.reward_weight > 0):
+            parser.error("Reward training requires original VIF bilevel training, a checkpoint and positive weight.")
+    elif args.reward_weight != 0:
+        parser.error("--reward-weight requires --reward-checkpoint.")
     args.output.mkdir(parents=True, exist_ok=True)
     cv2.setNumThreads(0)
     device = torch.device("cuda", rank)
