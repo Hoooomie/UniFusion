@@ -1,0 +1,6 @@
+{
+  "criterion": "highest mean validation Qabf among changed settings",
+  "selected": "ir_l9_down",
+  "baseline_qabf": 0.5922545715389376,
+  "selected_qabf": 0.5924550788764542
+}

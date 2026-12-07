@@ -1,0 +1,12 @@
+{
+  "step": 500,
+  "criterion": "highest average MSRS Qabf across both arms at a common step",
+  "MSRS_Qabf_mean_by_step": {
+    "250": 0.5939998360577102,
+    "500": 0.5980076147495269,
+    "1000": 0.5976031858003161,
+    "2000": 0.5956635782167976
+  },
+  "extend_to_4000": false,
+  "extension_reason": "Both arms have lower validation Qabf at 2000 than at 500 or 1000."
+}

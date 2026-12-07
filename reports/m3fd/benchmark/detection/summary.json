@@ -1,0 +1,43 @@
+{
+  "n": 300,
+  "weights": "https://download.pytorch.org/models/fasterrcnn_mobilenet_v3_large_320_fpn-907ea3f9.pth",
+  "classes": {
+    "People": "person",
+    "Car": "car",
+    "Bus": "bus",
+    "Motorcycle": "motorcycle",
+    "Truck": "truck"
+  },
+  "excluded_class": "Lamp (COCO traffic light is a different class)",
+  "score_threshold": 0.001,
+  "means": {
+    "author": {
+      "mAP50": 0.18229559545522386,
+      "mAP50-95": 0.0923585534786024
+    },
+    "tdfusion": {
+      "mAP50": 0.19489861978615616,
+      "mAP50-95": 0.0942086836411589
+    },
+    "refusion": {
+      "mAP50": 0.17675160781912655,
+      "mAP50-95": 0.08768025644000117
+    },
+    "original_4to1": {
+      "mAP50": 0.18326572019398285,
+      "mAP50-95": 0.09045115266321689
+    },
+    "reward_4to1": {
+      "mAP50": 0.15034025810446378,
+      "mAP50-95": 0.08067522000622074
+    },
+    "mot_4to1": {
+      "mAP50": 0.17606896374462602,
+      "mAP50-95": 0.08988644295411734
+    },
+    "vitb16_4to1": {
+      "mAP50": 0.1800067235641035,
+      "mAP50-95": 0.08511282885841774
+    }
+  }
+}

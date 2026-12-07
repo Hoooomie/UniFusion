@@ -1,0 +1,24 @@
+{
+  "test_pairs": 300,
+  "methods": [
+    "author fusion archive",
+    "TDFusion M3FD",
+    "ReFusion IVIF",
+    "original 4:1 ViT-S/16",
+    "4:1 EVAFusion λ=0.01 from scratch 10000 G",
+    "windowed MoT 4:1",
+    "4:1 ViT-B/16 10000 G"
+  ],
+  "traditional": "repo Metric_torch with Pillow L; reuse existing same-ID MI/VIF/Qabf/Qy inference logs for the six local models; recompute author scores and all SSIM",
+  "statistical": "EVAFusion Metric/no_reference.py with PIQ 0.8.0, bundled BasicSR NIQE prior and bundled PIQ BRISQUE SVR, inputs Pillow L",
+  "musiq_maniqa": "PyIQA 0.1.17 default RGB KonIQ checkpoints",
+  "lpips": "official LPIPS VGG 0.1.4, grayscale replicated to RGB, 128 px tiles, last tile anchored to far edge, separate arithmetic means to IR and VIS",
+  "evafusion": "repo reward_adapter, verified model_best.pt, 384 px processor mode, existing reward_value formula",
+  "mllm": "preceding text labels each image; short visible evidence per dimension precedes A/B/TIE; paired reverse order on same 20 images; initial no-evidence run retained separately",
+  "precision_checks": {
+    "MANIQA": "maniqa-fp16-300/precision-check.json",
+    "EVAFusion": "evafusion-gpu-300/precision-check.json",
+    "LPIPS patch reduction": "lpips-300/numerical-check.json"
+  },
+  "detection": "Torchvision Faster R-CNN MobileNetV3-Large 320 FPN COCO_V1, same detector for all methods, five shared object classes; image-level macro ROC AUC for presence from the same detections"
+}

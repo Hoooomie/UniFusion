@@ -1,0 +1,76 @@
+{
+  "n": 300,
+  "definition": "ROC-AUC for image-level class presence, using the maximum detector confidence after NMS, unreported classes get zero, difficult-only images are ignored for that class",
+  "methods": {
+    "author": {
+      "macro_AUC": 0.8123086733939477,
+      "per_class": {
+        "People": 0.835351952123112,
+        "Car": 0.9733093559225782,
+        "Bus": 0.8404467049977886,
+        "Motorcycle": 0.7000773993808049,
+        "Truck": 0.7123579545454546
+      }
+    },
+    "tdfusion": {
+      "macro_AUC": 0.8144529548026899,
+      "per_class": {
+        "People": 0.8474992875463095,
+        "Car": 0.9825375041408357,
+        "Bus": 0.8243034055727554,
+        "Motorcycle": 0.6889650597080937,
+        "Truck": 0.7289595170454546
+      }
+    },
+    "refusion": {
+      "macro_AUC": 0.7952271786535553,
+      "per_class": {
+        "People": 0.8281917925334853,
+        "Car": 0.9832946855331031,
+        "Bus": 0.806999115435648,
+        "Motorcycle": 0.6689517912428129,
+        "Truck": 0.6886985085227273
+      }
+    },
+    "original_4to1": {
+      "macro_AUC": 0.7972138055356719,
+      "per_class": {
+        "People": 0.8201766885152465,
+        "Car": 0.9800293407789503,
+        "Bus": 0.8098186643078283,
+        "Motorcycle": 0.6643078283945157,
+        "Truck": 0.7117365056818182
+      }
+    },
+    "reward_4to1": {
+      "macro_AUC": 0.7908466998792891,
+      "per_class": {
+        "People": 0.8401966372185808,
+        "Car": 0.9706592210496428,
+        "Bus": 0.8009730207872623,
+        "Motorcycle": 0.6683989385227775,
+        "Truck": 0.6740056818181818
+      }
+    },
+    "mot_4to1": {
+      "macro_AUC": 0.8014767658992458,
+      "per_class": {
+        "People": 0.823026503277287,
+        "Car": 0.9810231413563012,
+        "Bus": 0.8095975232198143,
+        "Motorcycle": 0.7061034940291906,
+        "Truck": 0.6876331676136364
+      }
+    },
+    "vitb16_4to1": {
+      "macro_AUC": 0.7989742644321649,
+      "per_class": {
+        "People": 0.8299373040752351,
+        "Car": 0.9840045430883536,
+        "Bus": 0.7976559044670499,
+        "Motorcycle": 0.6904024767801857,
+        "Truck": 0.69287109375
+      }
+    }
+  }
+}

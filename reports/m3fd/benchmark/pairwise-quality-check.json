@@ -1,0 +1,115 @@
+{
+  "pilot-20": {
+    "requests": 852,
+    "valid_keys": 852,
+    "controls": {
+      "identical": {
+        "thermal": {
+          "order_disagreement": 3
+        },
+        "texture": {
+          "order_disagreement": 3
+        },
+        "artifacts": {
+          "order_disagreement": 3
+        },
+        "sharpness": {
+          "order_disagreement": 3
+        }
+      },
+      "blur": {
+        "thermal": {
+          "order_disagreement": 3
+        },
+        "texture": {
+          "order_disagreement": 3
+        },
+        "artifacts": {
+          "order_disagreement": 3
+        },
+        "sharpness": {
+          "order_disagreement": 3
+        }
+      }
+    },
+    "actual_dimension_counts": {
+      "thermal": {
+        "order_disagreement": 404,
+        "same_winner": 9,
+        "TIE": 7
+      },
+      "texture": {
+        "order_disagreement": 404,
+        "same_winner": 9,
+        "TIE": 7
+      },
+      "artifacts": {
+        "order_disagreement": 376,
+        "same_winner": 37,
+        "TIE": 7
+      },
+      "sharpness": {
+        "order_disagreement": 360,
+        "same_winner": 53,
+        "TIE": 7
+      }
+    }
+  },
+  "pilot-20-evidence": {
+    "requests": 852,
+    "valid_keys": 852,
+    "controls": {
+      "identical": {
+        "thermal": {
+          "TIE": 3
+        },
+        "texture": {
+          "TIE": 3
+        },
+        "artifacts": {
+          "TIE": 3
+        },
+        "sharpness": {
+          "TIE": 3
+        }
+      },
+      "blur": {
+        "thermal": {
+          "original_4to1": 1,
+          "order_disagreement": 2
+        },
+        "texture": {
+          "original_4to1": 3
+        },
+        "artifacts": {
+          "original_4to1": 3
+        },
+        "sharpness": {
+          "original_4to1": 3
+        }
+      }
+    },
+    "actual_dimension_counts": {
+      "thermal": {
+        "order_disagreement": 192,
+        "same_winner": 220,
+        "TIE": 8
+      },
+      "texture": {
+        "same_winner": 270,
+        "order_disagreement": 128,
+        "TIE": 22
+      },
+      "artifacts": {
+        "same_winner": 257,
+        "order_disagreement": 125,
+        "TIE": 38
+      },
+      "sharpness": {
+        "same_winner": 222,
+        "order_disagreement": 148,
+        "TIE": 50
+      }
+    }
+  }
+}

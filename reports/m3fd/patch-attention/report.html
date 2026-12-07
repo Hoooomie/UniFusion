@@ -1,0 +1,74 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>UniFusion 空间信息路径实验</title><style>
+body{max-width:1120px;margin:24px auto;padding:0 20px;color:#182230;background:#f7f9fb;font:16px/1.6 system-ui,sans-serif}section{background:white;padding:18px;margin:20px 0;border:1px solid #dde3e9;border-radius:8px}img{display:block;width:100%;height:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:right;padding:6px 10px;border-bottom:1px solid #ddd}th:first-child,td:first-child{text-align:left}code{overflow-wrap:anywhere}
+</style><h1>UniFusion 空间信息路径实验</h1>
+<p>原版 4:1、ViT-S/16、四块重建、10,000 步最终 G。使用两张 M3FD 官方测试图，00725 是行人占比较大的主图，00000 是较小行人的复核图。使用原始输入分辨率、模型自带的反射填充和 FP32 推理。</p>
+<h2>层与可视化方法</h2>
+<ul>
+<li><strong>DINOv3</strong>取第 3、6、9、12 层，对应代码索引 2、5、8、11。沿用 <a href="https://github.com/facebookresearch/dino#self-attention-visualization">DINO 的 CLS 注意力展示</a>，用本地 DINOv3 施加 RoPE 后的 Q/K 计算 softmax，展示头平均的 CLS、行人 patch、邻近背景 patch 对空间 patch 的权重。softmax 包含全部键，绘图只展示空间 patch。行人和背景查询都遮去查询 patch 自身，并用绿色方框标记其位置；对应 ROI 比例也从分子和分母排除查询自身。注意力每幅图独立按第 99 百分位缩放。另用同层归一化 patch token 计算余弦相似度，固定色域 −1 至 1，参照 <a href="https://github.com/facebookresearch/dinov3#overview">DINOv3 的 patch 相似度展示</a>。</li>
+<li><strong>Adapter</strong>分别取红外与可见光分支最后一层卷积输出。响应图为逐位置通道 RMS。将有效图域分为 6×8 块，逐块把单路 Adapter 特征替换成周围 8 像素环的逐通道均值，重跑融合，记录行人框内融合 RGB 相对未扰动结果的绝对误差均值。每次只替换一块。</li>
+<li><strong>融合层</strong>取 Cross-Transformer 的 A0–A3、B0–B3，A 从红外分支开始，B 从可见光分支开始，两路交替更新。每行展示同一块的 8 个头，每头为 8×8 的通道 attention 矩阵，横轴为键通道，纵轴为查询通道，固定色域 0–1。空间归因以融合输出行人框内的平均亮度为目标，在每个 Cross-Transformer 块输出上计算梯度乘激活、取绝对值并沿通道求和。每块再选归因均值最高和最低的等面积块，采用同一环均值替换并记录 ROI MAE。</li>
+</ul>
+<p>Adapter 响应和融合归因的颜色按单图第 99 百分位缩放，强度比较使用表里的数值。ROI MAE 基于裁回原尺寸的模型连续输出，单位与 0–1 输入相同。它衡量指定替换下输出变化的大小。梯度图描述局部敏感性，遮挡表则记录有限扰动的实测响应。单图解释的结论限定于这里的两个场景和所选 ROI。</p>
+
+<p>权重文件 <code>checkpoints/m3fd3690-xattn-bilevel-rec4-in8e-4-out2e-4-r4to1-10k-s0-G.pth</code><br>SHA-256 <code>46c1b1c404e7d6b4189dd12f8b53493c7615133b92b6a018a8efed5e3aeb6d8b</code></p>
+<h2>主要发现</h2><ul>
+<li><strong>00725</strong> 行人查询落在 ROI 的比例在红外第 6 层最高（91.3%），可见光在第 6 层最高（96.8%）。Adapter 响应与扰动的 Spearman ρ 分别为 0.38 和 0.22。红外和可见光单块最大 ROI MAE 分别为 0.00955 和 0.02620。高归因块在 8/8 个融合块上产生较大的实测扰动。</li>
+<li><strong>00000</strong> 行人查询落在 ROI 的比例在红外第 6 层最高（31.9%），可见光在第 12 层最高（24.8%）。Adapter 响应与扰动的 Spearman ρ 分别为 0.33 和 0.15。红外和可见光单块最大 ROI MAE 分别为 0.16506 和 0.08834。高归因块在 8/8 个融合块上产生较大的实测扰动。</li>
+</ul>
+<section><h2>00725 · 1024 × 768</h2><p>行人 ROI [517, 230, 747, 673]。红色查询 patch [28, 39]，青色背景查询 patch [28, 50]。Patch 坐标为零基行、列，DINO 网格为 [48, 64]。</p>
+<h3>逐层注意力与特征相似度</h3><a href="00725-dino.jpg"><img loading="lazy" src="00725-dino.jpg" alt="逐层注意力与特征相似度"></a>
+<p>下表为落在行人框内的注意力占全部空间 patch 注意力的比例，按 patch 中心判定。</p><table><tr><th>模态 / 层</th><th>CLS</th><th>行人查询</th><th>背景查询</th></tr>
+<tr><td>红外 / 3</td><td>14.12%</td><td>54.76%</td><td>15.78%</td></tr>
+<tr><td>红外 / 6</td><td>30.15%</td><td>91.30%</td><td>15.35%</td></tr>
+<tr><td>红外 / 9</td><td>21.31%</td><td>81.63%</td><td>15.16%</td></tr>
+<tr><td>红外 / 12</td><td>28.67%</td><td>76.84%</td><td>23.12%</td></tr>
+<tr><td>可见光 / 3</td><td>17.38%</td><td>43.34%</td><td>19.22%</td></tr>
+<tr><td>可见光 / 6</td><td>40.96%</td><td>96.84%</td><td>18.07%</td></tr>
+<tr><td>可见光 / 9</td><td>21.37%</td><td>81.43%</td><td>18.59%</td></tr>
+<tr><td>可见光 / 12</td><td>22.46%</td><td>81.78%</td><td>23.23%</td></tr>
+</table>
+<h3>Adapter 响应与扰动</h3><a href="00725-adapter.jpg"><img loading="lazy" src="00725-adapter.jpg" alt="Adapter 响应与扰动"></a>
+<h3>八个融合块的逐头通道注意力</h3><a href="00725-channel.jpg"><img loading="lazy" src="00725-channel.jpg" alt="八个融合块的逐头通道注意力"></a>
+<h3>融合块的空间归因</h3><a href="00725-spatial.jpg"><img loading="lazy" src="00725-spatial.jpg" alt="融合块的空间归因"></a>
+<h3>Adapter 响应和输出扰动的关系</h3><table><tr><th>分支</th><th>Spearman ρ</th><th>最大 ROI MAE</th><th>中位数</th><th>最高扰动块（零基行、列）</th></tr>
+<tr><td>IR</td><td>0.379</td><td>0.009550</td><td>0.000925</td><td>(3, 4)</td></tr>
+<tr><td>VIS</td><td>0.220</td><td>0.026201</td><td>0.001119</td><td>(4, 4)</td></tr>
+</table><h3>融合层高、低归因等面积扰动</h3><table><tr><th>块</th><th>高归因块 ROI MAE</th><th>低归因块 ROI MAE</th></tr>
+<tr><td>A0</td><td>0.002181</td><td>0.000074</td></tr>
+<tr><td>A1</td><td>0.001961</td><td>0.000069</td></tr>
+<tr><td>A2</td><td>0.001835</td><td>0.000451</td></tr>
+<tr><td>A3</td><td>0.001759</td><td>0.000058</td></tr>
+<tr><td>B0</td><td>0.019308</td><td>0.000309</td></tr>
+<tr><td>B1</td><td>0.018871</td><td>0.000270</td></tr>
+<tr><td>B2</td><td>0.018397</td><td>0.000257</td></tr>
+<tr><td>B3</td><td>0.017998</td><td>0.000273</td></tr>
+</table><p>8/8 个块中，高归因块的实测扰动大于低归因块。</p></section>
+<section><h2>00000 · 1024 × 768</h2><p>行人 ROI [46, 372, 82, 478]。红色查询 patch [26, 4]，青色背景查询 patch [32, 9]。Patch 坐标为零基行、列，DINO 网格为 [48, 64]。</p>
+<h3>逐层注意力与特征相似度</h3><a href="00000-dino.jpg"><img loading="lazy" src="00000-dino.jpg" alt="逐层注意力与特征相似度"></a>
+<p>下表为落在行人框内的注意力占全部空间 patch 注意力的比例，按 patch 中心判定。</p><table><tr><th>模态 / 层</th><th>CLS</th><th>行人查询</th><th>背景查询</th></tr>
+<tr><td>红外 / 3</td><td>1.17%</td><td>16.24%</td><td>0.92%</td></tr>
+<tr><td>红外 / 6</td><td>1.23%</td><td>31.91%</td><td>0.61%</td></tr>
+<tr><td>红外 / 9</td><td>1.24%</td><td>31.55%</td><td>1.22%</td></tr>
+<tr><td>红外 / 12</td><td>1.41%</td><td>27.96%</td><td>1.71%</td></tr>
+<tr><td>可见光 / 3</td><td>0.53%</td><td>4.29%</td><td>0.95%</td></tr>
+<tr><td>可见光 / 6</td><td>0.62%</td><td>20.07%</td><td>0.92%</td></tr>
+<tr><td>可见光 / 9</td><td>0.91%</td><td>16.71%</td><td>2.81%</td></tr>
+<tr><td>可见光 / 12</td><td>0.28%</td><td>24.83%</td><td>1.88%</td></tr>
+</table>
+<h3>Adapter 响应与扰动</h3><a href="00000-adapter.jpg"><img loading="lazy" src="00000-adapter.jpg" alt="Adapter 响应与扰动"></a>
+<h3>八个融合块的逐头通道注意力</h3><a href="00000-channel.jpg"><img loading="lazy" src="00000-channel.jpg" alt="八个融合块的逐头通道注意力"></a>
+<h3>融合块的空间归因</h3><a href="00000-spatial.jpg"><img loading="lazy" src="00000-spatial.jpg" alt="融合块的空间归因"></a>
+<h3>Adapter 响应和输出扰动的关系</h3><table><tr><th>分支</th><th>Spearman ρ</th><th>最大 ROI MAE</th><th>中位数</th><th>最高扰动块（零基行、列）</th></tr>
+<tr><td>IR</td><td>0.331</td><td>0.165063</td><td>0.000382</td><td>(3, 0)</td></tr>
+<tr><td>VIS</td><td>0.151</td><td>0.088342</td><td>0.000564</td><td>(3, 0)</td></tr>
+</table><h3>融合层高、低归因等面积扰动</h3><table><tr><th>块</th><th>高归因块 ROI MAE</th><th>低归因块 ROI MAE</th></tr>
+<tr><td>A0</td><td>0.163192</td><td>0.000046</td></tr>
+<tr><td>A1</td><td>0.156732</td><td>0.000046</td></tr>
+<tr><td>A2</td><td>0.154708</td><td>0.000043</td></tr>
+<tr><td>A3</td><td>0.164613</td><td>0.000043</td></tr>
+<tr><td>B0</td><td>0.081391</td><td>0.000109</td></tr>
+<tr><td>B1</td><td>0.076926</td><td>0.000075</td></tr>
+<tr><td>B2</td><td>0.080381</td><td>0.000048</td></tr>
+<tr><td>B3</td><td>0.082901</td><td>0.000032</td></tr>
+</table><p>8/8 个块中，高归因块的实测扰动大于低归因块。</p></section>
+<p><a href="results.json">逐场景数值与参数</a> · <a href="visualize.py">可视化脚本</a></p></html>

@@ -1,0 +1,522 @@
+{
+  "author vs tdfusion": {
+    "thermal": {
+      "order_disagreement": 8,
+      "author": 3,
+      "tdfusion": 9
+    },
+    "texture": {
+      "tdfusion": 7,
+      "author": 6,
+      "order_disagreement": 7
+    },
+    "artifacts": {
+      "tdfusion": 6,
+      "author": 7,
+      "order_disagreement": 7
+    },
+    "sharpness": {
+      "tdfusion": 8,
+      "order_disagreement": 9,
+      "author": 2,
+      "TIE": 1
+    }
+  },
+  "author vs refusion": {
+    "thermal": {
+      "order_disagreement": 4,
+      "author": 4,
+      "refusion": 12
+    },
+    "texture": {
+      "order_disagreement": 10,
+      "author": 7,
+      "TIE": 1,
+      "refusion": 2
+    },
+    "artifacts": {
+      "order_disagreement": 10,
+      "author": 8,
+      "TIE": 1,
+      "refusion": 1
+    },
+    "sharpness": {
+      "order_disagreement": 10,
+      "author": 5,
+      "TIE": 2,
+      "refusion": 3
+    }
+  },
+  "author vs original_4to1": {
+    "thermal": {
+      "order_disagreement": 13,
+      "original_4to1": 1,
+      "TIE": 1,
+      "author": 5
+    },
+    "texture": {
+      "original_4to1": 7,
+      "order_disagreement": 12,
+      "TIE": 1
+    },
+    "artifacts": {
+      "original_4to1": 7,
+      "order_disagreement": 9,
+      "TIE": 4
+    },
+    "sharpness": {
+      "original_4to1": 6,
+      "order_disagreement": 9,
+      "TIE": 4,
+      "author": 1
+    }
+  },
+  "author vs reward_4to1": {
+    "thermal": {
+      "order_disagreement": 9,
+      "author": 4,
+      "reward_4to1": 7
+    },
+    "texture": {
+      "author": 17,
+      "order_disagreement": 3
+    },
+    "artifacts": {
+      "author": 19,
+      "order_disagreement": 1
+    },
+    "sharpness": {
+      "author": 14,
+      "order_disagreement": 5,
+      "reward_4to1": 1
+    }
+  },
+  "author vs mot_4to1": {
+    "thermal": {
+      "order_disagreement": 18,
+      "author": 1,
+      "mot_4to1": 1
+    },
+    "texture": {
+      "order_disagreement": 13,
+      "author": 6,
+      "TIE": 1
+    },
+    "artifacts": {
+      "order_disagreement": 9,
+      "author": 6,
+      "mot_4to1": 1,
+      "TIE": 4
+    },
+    "sharpness": {
+      "order_disagreement": 11,
+      "author": 4,
+      "TIE": 5
+    }
+  },
+  "author vs vitb16_4to1": {
+    "thermal": {
+      "order_disagreement": 9,
+      "author": 3,
+      "vitb16_4to1": 6,
+      "TIE": 2
+    },
+    "texture": {
+      "order_disagreement": 6,
+      "vitb16_4to1": 4,
+      "author": 6,
+      "TIE": 4
+    },
+    "artifacts": {
+      "order_disagreement": 8,
+      "vitb16_4to1": 5,
+      "author": 3,
+      "TIE": 4
+    },
+    "sharpness": {
+      "order_disagreement": 8,
+      "vitb16_4to1": 4,
+      "author": 4,
+      "TIE": 4
+    }
+  },
+  "tdfusion vs refusion": {
+    "thermal": {
+      "refusion": 6,
+      "order_disagreement": 6,
+      "tdfusion": 7,
+      "TIE": 1
+    },
+    "texture": {
+      "tdfusion": 9,
+      "order_disagreement": 7,
+      "refusion": 3,
+      "TIE": 1
+    },
+    "artifacts": {
+      "tdfusion": 9,
+      "order_disagreement": 6,
+      "refusion": 3,
+      "TIE": 2
+    },
+    "sharpness": {
+      "tdfusion": 8,
+      "order_disagreement": 6,
+      "TIE": 5,
+      "refusion": 1
+    }
+  },
+  "tdfusion vs original_4to1": {
+    "thermal": {
+      "tdfusion": 11,
+      "original_4to1": 4,
+      "order_disagreement": 5
+    },
+    "texture": {
+      "original_4to1": 9,
+      "order_disagreement": 4,
+      "tdfusion": 7
+    },
+    "artifacts": {
+      "tdfusion": 6,
+      "order_disagreement": 6,
+      "original_4to1": 7,
+      "TIE": 1
+    },
+    "sharpness": {
+      "tdfusion": 7,
+      "TIE": 2,
+      "original_4to1": 5,
+      "order_disagreement": 6
+    }
+  },
+  "tdfusion vs reward_4to1": {
+    "thermal": {
+      "reward_4to1": 7,
+      "tdfusion": 10,
+      "order_disagreement": 3
+    },
+    "texture": {
+      "tdfusion": 17,
+      "order_disagreement": 2,
+      "reward_4to1": 1
+    },
+    "artifacts": {
+      "tdfusion": 16,
+      "reward_4to1": 3,
+      "order_disagreement": 1
+    },
+    "sharpness": {
+      "tdfusion": 19,
+      "order_disagreement": 1
+    }
+  },
+  "tdfusion vs mot_4to1": {
+    "thermal": {
+      "tdfusion": 10,
+      "mot_4to1": 6,
+      "order_disagreement": 4
+    },
+    "texture": {
+      "tdfusion": 12,
+      "order_disagreement": 6,
+      "mot_4to1": 2
+    },
+    "artifacts": {
+      "tdfusion": 11,
+      "mot_4to1": 4,
+      "order_disagreement": 5
+    },
+    "sharpness": {
+      "tdfusion": 10,
+      "order_disagreement": 9,
+      "TIE": 1
+    }
+  },
+  "tdfusion vs vitb16_4to1": {
+    "thermal": {
+      "order_disagreement": 6,
+      "vitb16_4to1": 5,
+      "tdfusion": 9
+    },
+    "texture": {
+      "tdfusion": 12,
+      "order_disagreement": 4,
+      "vitb16_4to1": 4
+    },
+    "artifacts": {
+      "tdfusion": 12,
+      "vitb16_4to1": 5,
+      "order_disagreement": 3
+    },
+    "sharpness": {
+      "tdfusion": 10,
+      "order_disagreement": 6,
+      "TIE": 2,
+      "vitb16_4to1": 2
+    }
+  },
+  "refusion vs original_4to1": {
+    "thermal": {
+      "order_disagreement": 7,
+      "original_4to1": 1,
+      "refusion": 12
+    },
+    "texture": {
+      "original_4to1": 13,
+      "order_disagreement": 4,
+      "refusion": 2,
+      "TIE": 1
+    },
+    "artifacts": {
+      "original_4to1": 12,
+      "order_disagreement": 6,
+      "refusion": 1,
+      "TIE": 1
+    },
+    "sharpness": {
+      "original_4to1": 9,
+      "order_disagreement": 6,
+      "TIE": 3,
+      "refusion": 2
+    }
+  },
+  "refusion vs reward_4to1": {
+    "thermal": {
+      "order_disagreement": 9,
+      "refusion": 10,
+      "reward_4to1": 1
+    },
+    "texture": {
+      "refusion": 16,
+      "order_disagreement": 3,
+      "TIE": 1
+    },
+    "artifacts": {
+      "refusion": 16,
+      "order_disagreement": 3,
+      "TIE": 1
+    },
+    "sharpness": {
+      "refusion": 15,
+      "order_disagreement": 4,
+      "TIE": 1
+    }
+  },
+  "refusion vs mot_4to1": {
+    "thermal": {
+      "order_disagreement": 13,
+      "refusion": 6,
+      "mot_4to1": 1
+    },
+    "texture": {
+      "refusion": 11,
+      "mot_4to1": 3,
+      "order_disagreement": 6
+    },
+    "artifacts": {
+      "refusion": 9,
+      "mot_4to1": 3,
+      "order_disagreement": 8
+    },
+    "sharpness": {
+      "refusion": 10,
+      "mot_4to1": 2,
+      "order_disagreement": 7,
+      "TIE": 1
+    }
+  },
+  "refusion vs vitb16_4to1": {
+    "thermal": {
+      "refusion": 9,
+      "order_disagreement": 8,
+      "vitb16_4to1": 3
+    },
+    "texture": {
+      "refusion": 9,
+      "vitb16_4to1": 4,
+      "order_disagreement": 6,
+      "TIE": 1
+    },
+    "artifacts": {
+      "refusion": 6,
+      "vitb16_4to1": 5,
+      "order_disagreement": 8,
+      "TIE": 1
+    },
+    "sharpness": {
+      "order_disagreement": 7,
+      "vitb16_4to1": 4,
+      "refusion": 8,
+      "TIE": 1
+    }
+  },
+  "original_4to1 vs reward_4to1": {
+    "thermal": {
+      "order_disagreement": 7,
+      "original_4to1": 4,
+      "reward_4to1": 9
+    },
+    "texture": {
+      "original_4to1": 17,
+      "order_disagreement": 2,
+      "TIE": 1
+    },
+    "artifacts": {
+      "original_4to1": 18,
+      "order_disagreement": 1,
+      "TIE": 1
+    },
+    "sharpness": {
+      "original_4to1": 15,
+      "order_disagreement": 3,
+      "TIE": 1,
+      "reward_4to1": 1
+    }
+  },
+  "original_4to1 vs mot_4to1": {
+    "thermal": {
+      "order_disagreement": 17,
+      "mot_4to1": 3
+    },
+    "texture": {
+      "original_4to1": 10,
+      "order_disagreement": 7,
+      "TIE": 3
+    },
+    "artifacts": {
+      "original_4to1": 9,
+      "order_disagreement": 4,
+      "TIE": 7
+    },
+    "sharpness": {
+      "order_disagreement": 5,
+      "original_4to1": 8,
+      "TIE": 7
+    }
+  },
+  "original_4to1 vs vitb16_4to1": {
+    "thermal": {
+      "order_disagreement": 10,
+      "vitb16_4to1": 9,
+      "TIE": 1
+    },
+    "texture": {
+      "original_4to1": 12,
+      "order_disagreement": 7,
+      "TIE": 1
+    },
+    "artifacts": {
+      "original_4to1": 9,
+      "order_disagreement": 8,
+      "TIE": 3
+    },
+    "sharpness": {
+      "original_4to1": 7,
+      "order_disagreement": 10,
+      "TIE": 2,
+      "vitb16_4to1": 1
+    }
+  },
+  "reward_4to1 vs mot_4to1": {
+    "thermal": {
+      "order_disagreement": 11,
+      "reward_4to1": 5,
+      "mot_4to1": 4
+    },
+    "texture": {
+      "mot_4to1": 14,
+      "order_disagreement": 4,
+      "TIE": 1,
+      "reward_4to1": 1
+    },
+    "artifacts": {
+      "mot_4to1": 13,
+      "order_disagreement": 6,
+      "TIE": 1
+    },
+    "sharpness": {
+      "mot_4to1": 12,
+      "order_disagreement": 5,
+      "TIE": 2,
+      "reward_4to1": 1
+    }
+  },
+  "reward_4to1 vs vitb16_4to1": {
+    "thermal": {
+      "order_disagreement": 12,
+      "vitb16_4to1": 4,
+      "reward_4to1": 4
+    },
+    "texture": {
+      "vitb16_4to1": 12,
+      "order_disagreement": 6,
+      "reward_4to1": 1,
+      "TIE": 1
+    },
+    "artifacts": {
+      "vitb16_4to1": 13,
+      "order_disagreement": 5,
+      "reward_4to1": 1,
+      "TIE": 1
+    },
+    "sharpness": {
+      "vitb16_4to1": 10,
+      "order_disagreement": 8,
+      "reward_4to1": 1,
+      "TIE": 1
+    }
+  },
+  "mot_4to1 vs vitb16_4to1": {
+    "thermal": {
+      "order_disagreement": 13,
+      "vitb16_4to1": 4,
+      "TIE": 3
+    },
+    "texture": {
+      "mot_4to1": 5,
+      "order_disagreement": 9,
+      "vitb16_4to1": 2,
+      "TIE": 4
+    },
+    "artifacts": {
+      "mot_4to1": 3,
+      "order_disagreement": 11,
+      "TIE": 6
+    },
+    "sharpness": {
+      "mot_4to1": 2,
+      "order_disagreement": 13,
+      "TIE": 5
+    }
+  },
+  "blur": {
+    "thermal": {
+      "original_4to1": 1,
+      "order_disagreement": 2
+    },
+    "texture": {
+      "original_4to1": 3
+    },
+    "artifacts": {
+      "original_4to1": 3
+    },
+    "sharpness": {
+      "original_4to1": 3
+    }
+  },
+  "identical": {
+    "thermal": {
+      "TIE": 3
+    },
+    "texture": {
+      "TIE": 3
+    },
+    "artifacts": {
+      "TIE": 3
+    },
+    "sharpness": {
+      "TIE": 3
+    }
+  }
+}

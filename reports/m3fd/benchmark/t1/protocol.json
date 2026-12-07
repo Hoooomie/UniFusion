@@ -1,0 +1,340 @@
+{
+  "model": "Qwen/Qwen3.8-Flash-Next-FP8",
+  "url": "http://127.0.0.1:8000",
+  "ids": [
+    "01996",
+    "02249",
+    "00210",
+    "01388",
+    "02869",
+    "02709",
+    "02120",
+    "01579",
+    "02641",
+    "01899",
+    "04092",
+    "01101",
+    "02821",
+    "00677",
+    "01471",
+    "00443",
+    "01301",
+    "03281",
+    "00716",
+    "01599"
+  ],
+  "prompt": "Compare the two fusion candidates only on: thermal: retention of infrared targets and their contrast; texture: preservation of real textures from the visible reference; artifacts: avoiding halos, ghosting, and invented structures; sharpness: clear source edges without blur or unnatural oversharpening. For each criterion, describe the specific visible difference in at most 12 words, then choose its winner. Choose TIE whenever the two candidates have no discernible difference for that criterion. Use only the visible image content. The descriptions precede the decisions.",
+  "image_roles": [
+    "Infrared reference",
+    "Visible reference",
+    "Candidate A",
+    "Candidate B"
+  ],
+  "longest_side": 640,
+  "paths": {
+    "ir": {
+      "01996": "data/M3FD/test/ir/01996.png",
+      "02249": "data/M3FD/test/ir/02249.png",
+      "00210": "data/M3FD/test/ir/00210.png",
+      "01388": "data/M3FD/test/ir/01388.png",
+      "02869": "data/M3FD/test/ir/02869.png",
+      "02709": "data/M3FD/test/ir/02709.png",
+      "02120": "data/M3FD/test/ir/02120.png",
+      "01579": "data/M3FD/test/ir/01579.png",
+      "02641": "data/M3FD/test/ir/02641.png",
+      "01899": "data/M3FD/test/ir/01899.png",
+      "04092": "data/M3FD/test/ir/04092.png",
+      "01101": "data/M3FD/test/ir/01101.png",
+      "02821": "data/M3FD/test/ir/02821.png",
+      "00677": "data/M3FD/test/ir/00677.png",
+      "01471": "data/M3FD/test/ir/01471.png",
+      "00443": "data/M3FD/test/ir/00443.png",
+      "01301": "data/M3FD/test/ir/01301.png",
+      "03281": "data/M3FD/test/ir/03281.png",
+      "00716": "data/M3FD/test/ir/00716.png",
+      "01599": "data/M3FD/test/ir/01599.png"
+    },
+    "vi": {
+      "01996": "data/M3FD/test/vi/01996.png",
+      "02249": "data/M3FD/test/vi/02249.png",
+      "00210": "data/M3FD/test/vi/00210.png",
+      "01388": "data/M3FD/test/vi/01388.png",
+      "02869": "data/M3FD/test/vi/02869.png",
+      "02709": "data/M3FD/test/vi/02709.png",
+      "02120": "data/M3FD/test/vi/02120.png",
+      "01579": "data/M3FD/test/vi/01579.png",
+      "02641": "data/M3FD/test/vi/02641.png",
+      "01899": "data/M3FD/test/vi/01899.png",
+      "04092": "data/M3FD/test/vi/04092.png",
+      "01101": "data/M3FD/test/vi/01101.png",
+      "02821": "data/M3FD/test/vi/02821.png",
+      "00677": "data/M3FD/test/vi/00677.png",
+      "01471": "data/M3FD/test/vi/01471.png",
+      "00443": "data/M3FD/test/vi/00443.png",
+      "01301": "data/M3FD/test/vi/01301.png",
+      "03281": "data/M3FD/test/vi/03281.png",
+      "00716": "data/M3FD/test/vi/00716.png",
+      "01599": "data/M3FD/test/vi/01599.png"
+    },
+    "author": {
+      "01996": "runs/p0-two-day/audit-data/test results/M3FD/01996.png",
+      "02249": "runs/p0-two-day/audit-data/test results/M3FD/02249.png",
+      "00210": "runs/p0-two-day/audit-data/test results/M3FD/00210.png",
+      "01388": "runs/p0-two-day/audit-data/test results/M3FD/01388.png",
+      "02869": "runs/p0-two-day/audit-data/test results/M3FD/02869.png",
+      "02709": "runs/p0-two-day/audit-data/test results/M3FD/02709.png",
+      "02120": "runs/p0-two-day/audit-data/test results/M3FD/02120.png",
+      "01579": "runs/p0-two-day/audit-data/test results/M3FD/01579.png",
+      "02641": "runs/p0-two-day/audit-data/test results/M3FD/02641.png",
+      "01899": "runs/p0-two-day/audit-data/test results/M3FD/01899.png",
+      "04092": "runs/p0-two-day/audit-data/test results/M3FD/04092.png",
+      "01101": "runs/p0-two-day/audit-data/test results/M3FD/01101.png",
+      "02821": "runs/p0-two-day/audit-data/test results/M3FD/02821.png",
+      "00677": "runs/p0-two-day/audit-data/test results/M3FD/00677.png",
+      "01471": "runs/p0-two-day/audit-data/test results/M3FD/01471.png",
+      "00443": "runs/p0-two-day/audit-data/test results/M3FD/00443.png",
+      "01301": "runs/p0-two-day/audit-data/test results/M3FD/01301.png",
+      "03281": "runs/p0-two-day/audit-data/test results/M3FD/03281.png",
+      "00716": "runs/p0-two-day/audit-data/test results/M3FD/00716.png",
+      "01599": "runs/p0-two-day/audit-data/test results/M3FD/01599.png"
+    },
+    "tdfusion": {
+      "01996": "runs/p0-two-day/TDFusion-cuda/fused/01996.png",
+      "02249": "runs/p0-two-day/TDFusion-cuda/fused/02249.png",
+      "00210": "runs/p0-two-day/TDFusion-cuda/fused/00210.png",
+      "01388": "runs/p0-two-day/TDFusion-cuda/fused/01388.png",
+      "02869": "runs/p0-two-day/TDFusion-cuda/fused/02869.png",
+      "02709": "runs/p0-two-day/TDFusion-cuda/fused/02709.png",
+      "02120": "runs/p0-two-day/TDFusion-cuda/fused/02120.png",
+      "01579": "runs/p0-two-day/TDFusion-cuda/fused/01579.png",
+      "02641": "runs/p0-two-day/TDFusion-cuda/fused/02641.png",
+      "01899": "runs/p0-two-day/TDFusion-cuda/fused/01899.png",
+      "04092": "runs/p0-two-day/TDFusion-cuda/fused/04092.png",
+      "01101": "runs/p0-two-day/TDFusion-cuda/fused/01101.png",
+      "02821": "runs/p0-two-day/TDFusion-cuda/fused/02821.png",
+      "00677": "runs/p0-two-day/TDFusion-cuda/fused/00677.png",
+      "01471": "runs/p0-two-day/TDFusion-cuda/fused/01471.png",
+      "00443": "runs/p0-two-day/TDFusion-cuda/fused/00443.png",
+      "01301": "runs/p0-two-day/TDFusion-cuda/fused/01301.png",
+      "03281": "runs/p0-two-day/TDFusion-cuda/fused/03281.png",
+      "00716": "runs/p0-two-day/TDFusion-cuda/fused/00716.png",
+      "01599": "runs/p0-two-day/TDFusion-cuda/fused/01599.png"
+    },
+    "refusion": {
+      "01996": "runs/p0-two-day/ReFusion-cuda-from-175/fused/01996.png",
+      "02249": "runs/p0-two-day/ReFusion-cuda-from-175/fused/02249.png",
+      "00210": "runs/p0-two-day/ReFusion-cuda/fused/00210.png",
+      "01388": "runs/p0-two-day/ReFusion-cuda/fused/01388.png",
+      "02869": "runs/p0-two-day/ReFusion-cuda-from-175/fused/02869.png",
+      "02709": "runs/p0-two-day/ReFusion-cuda-from-175/fused/02709.png",
+      "02120": "runs/p0-two-day/ReFusion-cuda-from-175/fused/02120.png",
+      "01579": "runs/p0-two-day/ReFusion-cuda/fused/01579.png",
+      "02641": "runs/p0-two-day/ReFusion-cuda-from-175/fused/02641.png",
+      "01899": "runs/p0-two-day/ReFusion-cuda-from-175/fused/01899.png",
+      "04092": "runs/p0-two-day/ReFusion-cuda-from-175/fused/04092.png",
+      "01101": "runs/p0-two-day/ReFusion-cuda/fused/01101.png",
+      "02821": "runs/p0-two-day/ReFusion-cuda-from-175/fused/02821.png",
+      "00677": "runs/p0-two-day/ReFusion-cuda/fused/00677.png",
+      "01471": "runs/p0-two-day/ReFusion-cuda/fused/01471.png",
+      "00443": "runs/p0-two-day/ReFusion-cuda/fused/00443.png",
+      "01301": "runs/p0-two-day/ReFusion-cuda/fused/01301.png",
+      "03281": "runs/p0-two-day/ReFusion-cuda-from-175/fused/03281.png",
+      "00716": "runs/p0-two-day/ReFusion-cuda/fused/00716.png",
+      "01599": "runs/p0-two-day/ReFusion-cuda/fused/01599.png"
+    },
+    "original_4to1": {
+      "01996": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/01996.png",
+      "02249": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/02249.png",
+      "00210": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/00210.png",
+      "01388": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/01388.png",
+      "02869": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/02869.png",
+      "02709": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/02709.png",
+      "02120": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/02120.png",
+      "01579": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/01579.png",
+      "02641": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/02641.png",
+      "01899": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/01899.png",
+      "04092": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/04092.png",
+      "01101": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/01101.png",
+      "02821": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/02821.png",
+      "00677": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/00677.png",
+      "01471": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/01471.png",
+      "00443": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/00443.png",
+      "01301": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/01301.png",
+      "03281": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/03281.png",
+      "00716": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/00716.png",
+      "01599": "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused/01599.png"
+    },
+    "reward_4to1": {
+      "01996": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/01996.png",
+      "02249": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/02249.png",
+      "00210": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/00210.png",
+      "01388": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/01388.png",
+      "02869": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/02869.png",
+      "02709": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/02709.png",
+      "02120": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/02120.png",
+      "01579": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/01579.png",
+      "02641": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/02641.png",
+      "01899": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/01899.png",
+      "04092": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/04092.png",
+      "01101": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/01101.png",
+      "02821": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/02821.png",
+      "00677": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/00677.png",
+      "01471": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/01471.png",
+      "00443": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/00443.png",
+      "01301": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/01301.png",
+      "03281": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/03281.png",
+      "00716": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/00716.png",
+      "01599": "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/fused/01599.png"
+    },
+    "mot_4to1": {
+      "01996": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/01996.png",
+      "02249": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/02249.png",
+      "00210": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/00210.png",
+      "01388": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/01388.png",
+      "02869": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/02869.png",
+      "02709": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/02709.png",
+      "02120": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/02120.png",
+      "01579": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/01579.png",
+      "02641": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/02641.png",
+      "01899": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/01899.png",
+      "04092": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/04092.png",
+      "01101": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/01101.png",
+      "02821": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/02821.png",
+      "00677": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/00677.png",
+      "01471": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/01471.png",
+      "00443": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/00443.png",
+      "01301": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/01301.png",
+      "03281": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/03281.png",
+      "00716": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/00716.png",
+      "01599": "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused/01599.png"
+    },
+    "vitb16_4to1": {
+      "01996": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/01996.png",
+      "02249": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/02249.png",
+      "00210": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/00210.png",
+      "01388": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/01388.png",
+      "02869": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/02869.png",
+      "02709": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/02709.png",
+      "02120": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/02120.png",
+      "01579": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/01579.png",
+      "02641": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/02641.png",
+      "01899": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/01899.png",
+      "04092": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/04092.png",
+      "01101": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/01101.png",
+      "02821": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/02821.png",
+      "00677": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/00677.png",
+      "01471": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/01471.png",
+      "00443": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/00443.png",
+      "01301": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/01301.png",
+      "03281": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/03281.png",
+      "00716": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/00716.png",
+      "01599": "runs/vif_m3fd/vitb16-original-4to1-10000/eval-10000/fused/01599.png"
+    }
+  },
+  "temperature": 0,
+  "max_tokens": 350,
+  "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+      "name": "fusion_with_evidence",
+      "strict": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "thermal": {
+            "type": "object",
+            "properties": {
+              "evidence": {
+                "type": "string"
+              },
+              "winner": {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B",
+                  "TIE"
+                ]
+              }
+            },
+            "required": [
+              "evidence",
+              "winner"
+            ],
+            "additionalProperties": false
+          },
+          "texture": {
+            "type": "object",
+            "properties": {
+              "evidence": {
+                "type": "string"
+              },
+              "winner": {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B",
+                  "TIE"
+                ]
+              }
+            },
+            "required": [
+              "evidence",
+              "winner"
+            ],
+            "additionalProperties": false
+          },
+          "artifacts": {
+            "type": "object",
+            "properties": {
+              "evidence": {
+                "type": "string"
+              },
+              "winner": {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B",
+                  "TIE"
+                ]
+              }
+            },
+            "required": [
+              "evidence",
+              "winner"
+            ],
+            "additionalProperties": false
+          },
+          "sharpness": {
+            "type": "object",
+            "properties": {
+              "evidence": {
+                "type": "string"
+              },
+              "winner": {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B",
+                  "TIE"
+                ]
+              }
+            },
+            "required": [
+              "evidence",
+              "winner"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "thermal",
+          "texture",
+          "artifacts",
+          "sharpness"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "request_count": 852
+}

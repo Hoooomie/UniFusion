@@ -1,0 +1,13 @@
+{
+  "n": 300,
+  "precision": "float16 model forward, float32 RGB resize",
+  "means": {
+    "author": 4.339855484167734,
+    "tdfusion": 4.2988118553161625,
+    "refusion": 4.323941264152527,
+    "original_4to1": 4.365314040184021,
+    "reward_4to1": 4.188646474679311,
+    "mot_4to1": 4.319814681212107,
+    "vitb16_4to1": 4.3540054146448774
+  }
+}
