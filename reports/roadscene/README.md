@@ -9,3 +9,5 @@
 两个入口都可通过 `--test-data` 指定包含 `ir/` 和 `vi/` 子目录的数据根目录。UniFusion 入口还需设置 `--checkpoint` 及对应的模型参数。作者 G 使用两块重建，其余六个本地 checkpoint 使用四块，ViT-B/16 组指定 `--backbone vitb16`，窗口化 MoT 组指定 `--variant joint`，去输入跳连组加 `--no-input-skip`。
 
 [均值汇总](roadscene-summary.csv) · [逐图指标](per-image/) · [报告正文](../../Experiment.md#roadscene-跨数据集评测)
+
+补测了 14 项非 MLLM 指标。扩展表汇总同一批 221 对图上的全部 18 项结果。[扩展评测协议与数据](extended/README.md)

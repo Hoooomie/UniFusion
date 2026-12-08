@@ -685,3 +685,9 @@ ViT-S/16 原版的两路 adapter 都在最后一次上采样后，将 24 通道�
 | TDFusion M3FD | 3.11922 | 0.77095 | 0.56225 | 0.91783 |
 
 六个本地模型中，原版 4:1 的 VIF 最高，160 裁块组的 MI 最高，ViT-B/16 的 Qabf 和 Qy 最高。去输入跳连组与奖励组相对原版四项均下降，与 M3FD 的方向一致。160 裁块组的 MI 与 Qabf 在 RoadScene 上略高于原版，在 M3FD 上略低。以上比较基于逐图指标的均值，覆盖所列权重和 RoadScene 输入清单。[均值汇总](reports/roadscene/roadscene-summary.csv) · [逐图指标](reports/roadscene/per-image/)
+
+### 非 MLLM 指标补测
+
+在同一批九组融合图上补测 SSIM、SCD、CC、EN、SD、SF、Nabf、NIQE、BRISQUE、MUSIQ、MANIQA、LPIPS_IR、LPIPS_VIS 和 EVAFusion。连同前述四项，18 项指标均覆盖每组完整的 221 对。RoadScene 缺少与这批配准图对应的检测真值，mAP 与类别存在 AUC 暂缺。[完整均值](reports/roadscene/extended/roadscene-extended-summary.csv) · [逐图数据](reports/roadscene/extended/per-image/) · [评测协议](reports/roadscene/extended/README.md)
+
+原版 4:1 的 EVAFusion 最高（4.0340），与可见光源图的 LPIPS 最低（0.2624）。ViT-B/16 的 SSIM 最高（0.7244），Nabf 最低（0.0192）。ReFusion 的 MUSIQ 和 MANIQA 最高，TDFusion 的 NIQE 最低，作者 G 的 BRISQUE 最低。相对原版，奖励组的 NIQE 从 3.5606 降至 3.4540，BRISQUE 从 27.8404 降至 26.5044，EVAFusion 从 4.0340 降至 3.8387。
