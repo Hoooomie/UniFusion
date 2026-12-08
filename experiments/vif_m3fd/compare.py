@@ -17,6 +17,7 @@ import cv2
 import numpy as np
 from PIL import Image
 import torch
+from paired_inputs import paired_test_paths
 from torch import distributed as dist
 from torch.nn.parallel import DistributedDataParallel
 from torch.utils.data import DataLoader, DistributedSampler, Subset
@@ -110,6 +111,14 @@ def dataset(split, patch_size=128, split_manifest=None, task="vif"):
     if not selected or selected != sorted(set(selected)) or not set(selected) <= index.keys():
         raise ValueError(f"{split} must list unique, sorted IDs from the validated base partition.")
     return Subset(pairs, [index[stem] for stem in selected])
+
+
+def load_external_pair(paths):
+    from utils.utils_image import imread_uint, uint2tensor3
+
+    a_path, b_path = paths
+    return dict(A=uint2tensor3(imread_uint(str(a_path), 3)), B=uint2tensor3(imread_uint(str(b_path), 3)),
+                A_path=a_path, B_path=b_path)
 
 
 @contextmanager
@@ -443,16 +452,20 @@ def evaluate(args, device, rank, world):
 
     model = load_evaluation_model(args, rank)
     model.eval().to(device)
-    test_set = dataset("test", split_manifest=args.split_manifest, task=args.task)
+    if args.test_data is None:
+        test_set = dataset("test", split_manifest=args.split_manifest, task=args.task)
+        pairs = (test_set[i] for i in range(rank, len(test_set), world))
+    else:
+        paths = list(paired_test_paths(args.test_data).values())[rank::world]
+        pairs = map(load_external_pair, paths)
     image_dir = args.output / "fused"
     image_dir.mkdir(exist_ok=True)
     rows = []
     start = perf_counter()
-    for index in range(rank, len(test_set), world):
+    for pair in pairs:
         check_disk()
         if args.cuda_memory_fraction is not None:
             torch.cuda.empty_cache()
-        pair = test_set[index]
         a, b = (pair[key][None].to(device) for key in ("A", "B"))
         if a.shape != b.shape:
             raise ValueError(f"Size mismatch between test pair {pair['A_path']} and {pair['B_path']}")
@@ -516,6 +529,7 @@ def main():
     parser.add_argument("--backbone", choices=tuple(BACKBONE_WEIGHTS), default="vits16")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path, help="In test mode, evaluate a standalone G state_dict.")
+    parser.add_argument("--test-data", type=Path, help="External IVIF directory containing paired ir/ and vi/ images.")
     parser.add_argument("--steps", type=int, default=10000)
     parser.add_argument("--batch", type=int, default=16)
     parser.add_argument("--patch-size", type=int, default=128)
@@ -547,6 +561,8 @@ def main():
         parser.error("--task pet-mri requires an existing --split-manifest.")
     if args.checkpoint is not None and (args.mode != "test" or not args.checkpoint.is_file()):
         parser.error("--checkpoint must point to an existing G checkpoint and can only be used in test mode.")
+    if args.test_data is not None and (args.task != "vif" or args.checkpoint is None or args.split_manifest):
+        parser.error("--test-data requires standalone IVIF checkpoint evaluation.")
     rank, world = int(os.environ["LOCAL_RANK"]), int(os.environ["WORLD_SIZE"])
     if args.batch < world or args.batch % world:
         parser.error("The global batch must be divisible by the number of GPUs.")

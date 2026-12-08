@@ -12,6 +12,7 @@ from PIL import Image
 import torch
 
 from audit_archive_metrics import mi
+from paired_inputs import paired_test_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -23,6 +24,8 @@ def main():
     parser.add_argument("--start", type=int, default=0, help="First test index, zero-based.")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     parser.add_argument("--max-gpu-gib", type=float, default=1.65)
+    parser.add_argument("--test-data", type=Path, help="Directory containing paired ir/ and vi/ images.")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     repo = args.repo.resolve()
     method = repo.name
@@ -48,17 +51,30 @@ def main():
     net = ReFusion().eval().to(device)
     net.load_state_dict(torch.load(repo / "models" / checkpoint, weights_only=True, map_location="cpu"))
     stop = None if args.limit is None else args.start + args.limit
-    ids = json.loads((ROOT / "experiments/vif_m3fd/splits/m3fd-3690-300.json").read_text())["test"][args.start:stop]
-    output = repo.parent.parent / (method + ("-cuda" if device.type == "cuda" else "")
-                                   + (f"-from-{args.start}" if args.start else ("-smoke" if args.limit else "")))
-    output.mkdir(exist_ok=True)
+    if args.test_data is None:
+        folder = ROOT / "data/M3FD/test"
+        ids = json.loads((ROOT / "experiments/vif_m3fd/splits/m3fd-3690-300.json").read_text())["test"]
+        paths = {key: [folder / branch / f"{key}.png" for branch in ("ir", "vi")] for key in ids}
+    else:
+        paths = paired_test_paths(args.test_data)
+        ids = sorted(paths)
+    ids = ids[args.start:stop]
+    output_name = method if args.test_data is None else f"{method}-{args.test_data.resolve().name}"
+    if device.type == "cuda":
+        output_name += "-cuda"
+    if args.start:
+        output_name += f"-from-{args.start}"
+    elif args.limit:
+        output_name += "-smoke"
+    output = args.output or repo.parent.parent / output_name
+    output.mkdir(parents=True, exist_ok=True)
     destinations = output / "fused"
     destinations.mkdir(exist_ok=True)
     with (output / "metrics.csv").open("w", newline="") as handle, torch.inference_mode():
         writer = csv.writer(handle)
         writer.writerow(("id", "MI", "VIF", "Qabf", "Qy"))
         for count, key in enumerate(ids, 1):
-            inputs = [ROOT / "data/M3FD/test" / branch / f"{key}.png" for branch in ("ir", "vi")]
+            inputs = paths[key]
             rgb = [cv2.cvtColor(cv2.imread(str(p)).astype(np.float32), cv2.COLOR_BGR2RGB) for p in inputs]
             ycc = [cv2.cvtColor(x, cv2.COLOR_RGB2YCrCb) for x in rgb]
             # The official inference scripts supply Y in 0–1 and rescale each output.

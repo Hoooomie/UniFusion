@@ -1,0 +1,10 @@
+method	checkpoint	training_data
+original_4to1	checkpoints/m3fd3690-xattn-bilevel-rec4-in8e-4-out2e-4-r4to1-10k-s0-G.pth	M3FD 3690
+mot_4to1	checkpoints/m3fd3690-mot-w8-bilevel-rec4-in8e-4-out2e-4-r4to1-10k-s0-G.pth	M3FD 3690
+vitb16_4to1	runs/vif_m3fd/vitb16-original-4to1-10000/4gpu/10000_G.pth	M3FD 3690
+reward_4to1	runs/vif_m3fd/reward-0p01-scratch-10000/10000_G.pth	M3FD 3690
+no_input_skip	runs/vif_m3fd/input-skip-ablation-scratch-10000/10000_G.pth	M3FD 3690
+patch160	runs/vif_m3fd/patch160-scratch-10000-seed0/10000_G.pth	M3FD 3690
+author_g	runs/ivif-cross-dataset/weights/Model/Infrared_Visible_Fusion/G.pth	author training list unavailable
+ReFusion	runs/p0-two-day/baselines/ReFusion/models/ReFusion_IVIF.pth	official IVIF checkpoint
+TDFusion	runs/p0-two-day/baselines/TDFusion/models/TDFusion_M3FD.pth	official M3FD checkpoint
