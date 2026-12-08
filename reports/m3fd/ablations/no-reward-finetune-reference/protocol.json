@@ -1,0 +1,22 @@
+{
+  "variant": "original",
+  "steps": 500,
+  "world": 4,
+  "batch": 16,
+  "workers": 2,
+  "seed": 2026,
+  "amp": true,
+  "rec_depth": 4,
+  "patch_size": 128,
+  "optimization": "bilevel",
+  "inner_lr": 8e-05,
+  "split_manifest_sha256": "7033997e00cac63a4656376ef63afeaf4c596fc0b6ec821f5b16e09539b1b0dd",
+  "init_checkpoint_sha256": "46c1b1c404e7d6b4189dd12f8b53493c7615133b92b6a018a8efed5e3aeb6d8b",
+  "outer_lr": 2e-05,
+  "lr_final_multiplier": 1.0,
+  "layer_mix": false,
+  "snapshot_steps": [
+    250,
+    500
+  ]
+}

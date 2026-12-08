@@ -1,0 +1,19 @@
+{
+  "n": 300,
+  "weights": "https://download.pytorch.org/models/fasterrcnn_mobilenet_v3_large_320_fpn-907ea3f9.pth",
+  "classes": {
+    "People": "person",
+    "Car": "car",
+    "Bus": "bus",
+    "Motorcycle": "motorcycle",
+    "Truck": "truck"
+  },
+  "excluded_class": "Lamp (COCO traffic light is a different class)",
+  "score_threshold": 0.001,
+  "means": {
+    "patch160": {
+      "mAP50": 0.1760898899636607,
+      "mAP50-95": 0.09044502441441817
+    }
+  }
+}

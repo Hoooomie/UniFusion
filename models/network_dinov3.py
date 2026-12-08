@@ -275,6 +275,19 @@ class DinoV3_UNet(nn.Module):
         self.input_skip_conv = ConvBlock(3, embed_dim // 16, kernel_size=3, stride=1, padding=1)
         self.final_conv = nn.Conv2d(embed_dim // 16 * 2, dim, kernel_size=1, stride=1, padding=0)
 
+    @torch.no_grad()
+    def remove_input_skip(self):
+        if self.input_skip_conv is None:
+            return
+        conv = self.final_conv
+        channels = conv.in_channels - self.input_skip_conv.conv.out_channels
+        projection = nn.Conv2d(channels, conv.out_channels, kernel_size=1,
+                               device=conv.weight.device, dtype=conv.weight.dtype)
+        projection.weight.copy_(conv.weight[:, :channels])
+        projection.bias.copy_(conv.bias)
+        self.final_conv = projection
+        self.input_skip_conv = None
+
     def forward(self, x: torch.Tensor, *, mix_logit=None) -> torch.Tensor:
         img_h, img_w = x.shape[-2:]
         
@@ -315,11 +328,8 @@ class DinoV3_UNet(nn.Module):
         # Final upsampling
         out = self.upconv7(f2_5_8_11)
         
-        # Skip connection from input
-        input_skip = self.input_skip_conv(x)
-        
-        # Concat with input skip connection
-        out = torch.cat([out, input_skip], dim=1)
+        if self.input_skip_conv is not None:
+            out = torch.cat([out, self.input_skip_conv(x)], dim=1)
         
         # Final prediction
         out = self.final_conv(out)
@@ -409,6 +419,10 @@ class DinoFusion(nn.Module):
         self.apply(self._init_weights)
         self.lock_backbone()
         self.register_parameter("layer_mix_logits", None)
+
+    def remove_input_skip(self):
+        self.dino_proessor_A.remove_input_skip()
+        self.dino_proessor_B.remove_input_skip()
 
     def enable_layer_mix(self):
         if self.layer_mix_logits is None:

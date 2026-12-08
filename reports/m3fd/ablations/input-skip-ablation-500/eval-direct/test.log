@@ -1,0 +1,52 @@
+in_chans: in_chans:   33
+
+Extracting features from layers: [2, 5, 8, 11]Extracting features from layers: [2, 5, 8, 11]
+
+Extracting features from layers: [2, 5, 8, 11]
+Extracting features from layers: [2, 5, 8, 11]
+Dataset: MEF for Multi-exposure Image Fusion.
+Dataset: MEF for Multi-exposure Image Fusion.
+Dataset [Dataset - M3FD test] is created.
+Dataset [Dataset - M3FD test] is created.
+/share/project/lkq/zhx/UniFusion/.venv-unifusion/lib/python3.10/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4317.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/share/project/lkq/zhx/UniFusion/.venv-unifusion/lib/python3.10/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4317.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+EVAL original rank=2 images=1 seconds=3.4
+EVAL original rank=1 images=1 seconds=3.3
+EVAL original rank=2 images=15 seconds=15.2
+in_chans:  3
+Extracting features from layers: [2, 5, 8, 11]
+in_chans:  3
+Extracting features from layers: [2, 5, 8, 11]
+Extracting features from layers: [2, 5, 8, 11]
+Extracting features from layers: [2, 5, 8, 11]
+EVAL original rank=1 images=15 seconds=16.3
+Dataset: MEF for Multi-exposure Image Fusion.
+Dataset: MEF for Multi-exposure Image Fusion.
+Dataset [Dataset - M3FD test] is created.
+Dataset [Dataset - M3FD test] is created.
+/share/project/lkq/zhx/UniFusion/.venv-unifusion/lib/python3.10/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4317.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/share/project/lkq/zhx/UniFusion/.venv-unifusion/lib/python3.10/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4317.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+EVAL original rank=0 images=1 seconds=2.2
+EVAL original rank=3 images=1 seconds=2.5
+EVAL original rank=2 images=30 seconds=28.5
+EVAL original rank=1 images=30 seconds=29.9
+EVAL original rank=0 images=15 seconds=13.9
+EVAL original rank=3 images=15 seconds=15.0
+EVAL original rank=2 images=45 seconds=42.0
+EVAL original rank=1 images=45 seconds=43.9
+EVAL original rank=0 images=30 seconds=26.5
+EVAL original rank=3 images=30 seconds=28.2
+EVAL original rank=2 images=60 seconds=55.3
+EVAL original rank=1 images=60 seconds=57.3
+EVAL original rank=0 images=45 seconds=40.3
+EVAL original rank=3 images=45 seconds=41.2
+EVAL original rank=2 images=75 seconds=68.9
+EVAL original rank=1 images=75 seconds=70.9
+EVAL original rank=0 images=60 seconds=53.4
+EVAL original rank=3 images=60 seconds=54.0
+EVAL original rank=0 images=75 seconds=66.7
+EVAL original rank=3 images=75 seconds=68.2

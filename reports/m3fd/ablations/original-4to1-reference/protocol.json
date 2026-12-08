@@ -1,0 +1,14 @@
+{
+  "variant": "original",
+  "steps": 10000,
+  "world": 4,
+  "batch": 16,
+  "workers": 3,
+  "seed": 0,
+  "amp": true,
+  "rec_depth": 4,
+  "patch_size": 128,
+  "optimization": "bilevel",
+  "inner_lr": 0.0008,
+  "split_manifest_sha256": "7033997e00cac63a4656376ef63afeaf4c596fc0b6ec821f5b16e09539b1b0dd"
+}

@@ -6,3 +6,11 @@
 - [Patch attention 与空间归因报告](patch-attention/report.html)含 DINOv3、Adapter 和融合层的八张图。[数值与参数](patch-attention/results.json)记录层号、坐标、扰动与权重校验值。下载此目录后，用浏览器打开 HTML。
 - [高方差融合图并排对照](high-variance-comparison.zip)包含 12 项指标各 10 行。下载并解压后，用浏览器打开 `index.html`。
 - [消融图表与数据](ablations/)包含逐层 Gram、层配比、奖励训练、ViT-B/16 及 EN、SD、SF、SCD、SSIM 补测。
+
+## 输入跳连与裁块尺寸消融
+
+- [直接移除输入跳连与 250/500 步微调](ablations/input-skip-ablation-500/)包含逐步汇总及逐图指标。
+- [去除输入跳连，从头训练 10,000 步](ablations/input-skip-ablation-scratch-10000/)包含配对区间、训练日志和典型图。典型图选取 MI 下降最大的三对及最接近零差值的三对。
+- [128 与 160 裁块微调 500 步](ablations/patch-size-128-vs-160-500/)包含 MSRS 验证选步、M3FD 逐图对照和两组协议。
+- [160 裁块从头训练 10,000 步](ablations/patch160-scratch-10000-seed0/)包含主指标、补充指标、检测结果、脚本和典型图。典型图选取 MI 差值两端各三对。
+- [原版 4:1](ablations/original-4to1-reference/)和[无奖励微调](ablations/no-reward-finetune-reference/)提供基线协议。归档脚本记录原运行布局，训练依赖本地数据和检查点。

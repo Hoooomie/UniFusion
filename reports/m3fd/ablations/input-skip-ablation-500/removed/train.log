@@ -1,0 +1,52 @@
+/share/project/lkq/zhx/UniFusion/.venv-unifusion/lib/python3.10/site-packages/torch/__init__.py:1617: UserWarning: Please use the new API settings to control TF32 behavior, such as torch.backends.cudnn.conv.fp32_precision = 'tf32' or torch.backends.cuda.matmul.fp32_precision = 'ieee'. Old settings, e.g, torch.backends.cuda.matmul.allow_tf32 = True, torch.backends.cudnn.allow_tf32 = True, allowTF32CuDNN() and allowTF32CuBLAS() will be deprecated after Pytorch 2.9. Please see https://pytorch.org/docs/main/notes/cuda.html#tensorfloat-32-tf32-on-ampere-and-later-devices (Triggered internally at /pytorch/aten/src/ATen/Context.cpp:80.)
+  _C._set_float32_matmul_precision(precision)
+/share/project/lkq/zhx/UniFusion/.venv-unifusion/lib/python3.10/site-packages/torch/__init__.py:1617: UserWarning: Please use the new API settings to control TF32 behavior, such as torch.backends.cudnn.conv.fp32_precision = 'tf32' or torch.backends.cuda.matmul.fp32_precision = 'ieee'. Old settings, e.g, torch.backends.cuda.matmul.allow_tf32 = True, torch.backends.cudnn.allow_tf32 = True, allowTF32CuDNN() and allowTF32CuBLAS() will be deprecated after Pytorch 2.9. Please see https://pytorch.org/docs/main/notes/cuda.html#tensorfloat-32-tf32-on-ampere-and-later-devices (Triggered internally at /pytorch/aten/src/ATen/Context.cpp:80.)
+  _C._set_float32_matmul_precision(precision)
+/share/project/lkq/zhx/UniFusion/.venv-unifusion/lib/python3.10/site-packages/torch/__init__.py:1617: UserWarning: Please use the new API settings to control TF32 behavior, such as torch.backends.cudnn.conv.fp32_precision = 'tf32' or torch.backends.cuda.matmul.fp32_precision = 'ieee'. Old settings, e.g, torch.backends.cuda.matmul.allow_tf32 = True, torch.backends.cudnn.allow_tf32 = True, allowTF32CuDNN() and allowTF32CuBLAS() will be deprecated after Pytorch 2.9. Please see https://pytorch.org/docs/main/notes/cuda.html#tensorfloat-32-tf32-on-ampere-and-later-devices (Triggered internally at /pytorch/aten/src/ATen/Context.cpp:80.)
+  _C._set_float32_matmul_precision(precision)
+/share/project/lkq/zhx/UniFusion/.venv-unifusion/lib/python3.10/site-packages/torch/__init__.py:1617: UserWarning: Please use the new API settings to control TF32 behavior, such as torch.backends.cudnn.conv.fp32_precision = 'tf32' or torch.backends.cuda.matmul.fp32_precision = 'ieee'. Old settings, e.g, torch.backends.cuda.matmul.allow_tf32 = True, torch.backends.cudnn.allow_tf32 = True, allowTF32CuDNN() and allowTF32CuBLAS() will be deprecated after Pytorch 2.9. Please see https://pytorch.org/docs/main/notes/cuda.html#tensorfloat-32-tf32-on-ampere-and-later-devices (Triggered internally at /pytorch/aten/src/ATen/Context.cpp:80.)
+  _C._set_float32_matmul_precision(precision)
+Dataset: MEF for Multi-exposure Image Fusion.
+Dataset: MEF for Multi-exposure Image Fusion.
+Dataset: MEF for Multi-exposure Image Fusion.
+Dataset: MEF for Multi-exposure Image Fusion.
+Dataset [Dataset - M3FD train] is created.
+Dataset [Dataset - M3FD train] is created.
+Dataset [Dataset - M3FD train] is created.
+Dataset [Dataset - M3FD train] is created.
+in_chans:  3
+Extracting features from layers: [2, 5, 8, 11]
+in_chans:  3
+Extracting features from layers: [2, 5, 8, 11]
+in_chans:  3
+Extracting features from layers: [2, 5, 8, 11]
+in_chans:  3
+Extracting features from layers: [2, 5, 8, 11]
+Extracting features from layers: [2, 5, 8, 11]
+Extracting features from layers: [2, 5, 8, 11]
+Extracting features from layers: [2, 5, 8, 11]
+Extracting features from layers: [2, 5, 8, 11]
+PROTOCOL {'variant': 'original', 'steps': 500, 'world': 4, 'batch': 16, 'workers': 2, 'seed': 2026, 'amp': True, 'rec_depth': 4, 'patch_size': 128, 'optimization': 'bilevel', 'inner_lr': 8e-05, 'no_input_skip': True, 'split_manifest_sha256': '7033997e00cac63a4656376ef63afeaf4c596fc0b6ec821f5b16e09539b1b0dd', 'init_checkpoint_sha256': '46c1b1c404e7d6b4189dd12f8b53493c7615133b92b6a018a8efed5e3aeb6d8b', 'outer_lr': 2e-05, 'lr_final_multiplier': 1.0, 'layer_mix': False, 'snapshot_steps': [250, 500]} Shared initialization 46c1b1c404e7d6b4189dd12f8b53493c7615133b92b6a018a8efed5e3aeb6d8b
+/share/project/lkq/zhx/UniFusion/.venv-unifusion/lib/python3.10/site-packages/torch/autograd/graph.py:841: UserWarning: Grad strides do not match bucket view strides. This may indicate grad was not created according to the gradient layout contract, or that the param's strides changed since DDP was constructed.  This is not an error, but may impair performance.
+grad.sizes() = [3, 64, 1, 1], strides() = [64, 1, 64, 64]
+bucket_view.sizes() = [3, 64, 1, 1], strides() = [64, 1, 1, 1] (Triggered internally at /pytorch/torch/csrc/distributed/c10d/reducer.cpp:334.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/share/project/lkq/zhx/UniFusion/.venv-unifusion/lib/python3.10/site-packages/torch/autograd/graph.py:841: UserWarning: Grad strides do not match bucket view strides. This may indicate grad was not created according to the gradient layout contract, or that the param's strides changed since DDP was constructed.  This is not an error, but may impair performance.
+grad.sizes() = [3, 64, 1, 1], strides() = [64, 1, 64, 64]
+bucket_view.sizes() = [3, 64, 1, 1], strides() = [64, 1, 1, 1] (Triggered internally at /pytorch/torch/csrc/distributed/c10d/reducer.cpp:334.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/share/project/lkq/zhx/UniFusion/.venv-unifusion/lib/python3.10/site-packages/torch/autograd/graph.py:841: UserWarning: Grad strides do not match bucket view strides. This may indicate grad was not created according to the gradient layout contract, or that the param's strides changed since DDP was constructed.  This is not an error, but may impair performance.
+grad.sizes() = [3, 64, 1, 1], strides() = [64, 1, 64, 64]
+bucket_view.sizes() = [3, 64, 1, 1], strides() = [64, 1, 1, 1] (Triggered internally at /pytorch/torch/csrc/distributed/c10d/reducer.cpp:334.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/share/project/lkq/zhx/UniFusion/.venv-unifusion/lib/python3.10/site-packages/torch/autograd/graph.py:841: UserWarning: Grad strides do not match bucket view strides. This may indicate grad was not created according to the gradient layout contract, or that the param's strides changed since DDP was constructed.  This is not an error, but may impair performance.
+grad.sizes() = [3, 64, 1, 1], strides() = [64, 1, 64, 64]
+bucket_view.sizes() = [3, 64, 1, 1], strides() = [64, 1, 1, 1] (Triggered internally at /pytorch/torch/csrc/distributed/c10d/reducer.cpp:334.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+TRAIN {"step": 1, "loss": 14.234987258911133, "gradient": 6.010730743408203, "intensity": 3.373229503631592, "ssim": 3.9953975677490234, "reconstruction": 0.8556308746337891, "lr": 2e-05, "seconds": 6.7637526504695415, "peak_mib": 2585.14599609375, "samples_per_second": 2.3654206988949666, "parameters": 27220145, "trainable_parameters": 5618993, "shared_init_sha256": "46c1b1c404e7d6b4189dd12f8b53493c7615133b92b6a018a8efed5e3aeb6d8b", "layer_mix_ratios": [[1.0, 1.0], [1.0, 1.0]], "inner_lr": 8e-05}
+TRAIN {"step": 100, "loss": 12.25178050994873, "gradient": 5.251603126525879, "intensity": 2.3864054679870605, "ssim": 4.025205135345459, "reconstruction": 0.5885651707649231, "lr": 2e-05, "seconds": 29.138979012146592, "peak_mib": 2589.08203125, "samples_per_second": 54.90887169216881, "parameters": 27220145, "trainable_parameters": 5618993, "shared_init_sha256": "46c1b1c404e7d6b4189dd12f8b53493c7615133b92b6a018a8efed5e3aeb6d8b", "layer_mix_ratios": [[1.0, 1.0], [1.0, 1.0]], "inner_lr": 8e-05}
+TRAIN {"step": 200, "loss": 11.165680885314941, "gradient": 5.029013633728027, "intensity": 1.7989983558654785, "ssim": 3.8985955715179443, "reconstruction": 0.43907392024993896, "lr": 2e-05, "seconds": 51.41020009852946, "peak_mib": 2589.08203125, "samples_per_second": 62.24432668116962, "parameters": 27220145, "trainable_parameters": 5618993, "shared_init_sha256": "46c1b1c404e7d6b4189dd12f8b53493c7615133b92b6a018a8efed5e3aeb6d8b", "layer_mix_ratios": [[1.0, 1.0], [1.0, 1.0]], "inner_lr": 8e-05}
+TRAIN {"step": 250, "loss": 10.907135963439941, "gradient": 4.961269855499268, "intensity": 1.705698847770691, "ssim": 3.8470091819763184, "reconstruction": 0.3931560516357422, "lr": 2e-05, "seconds": 62.92857500910759, "peak_mib": 2589.08203125, "samples_per_second": 63.56406594502166, "parameters": 27220145, "trainable_parameters": 5618993, "shared_init_sha256": "46c1b1c404e7d6b4189dd12f8b53493c7615133b92b6a018a8efed5e3aeb6d8b", "layer_mix_ratios": [[1.0, 1.0], [1.0, 1.0]], "inner_lr": 8e-05}
+TRAIN {"step": 300, "loss": 10.880955696105957, "gradient": 4.9538702964782715, "intensity": 1.6724894046783447, "ssim": 3.8755006790161133, "reconstruction": 0.37909576296806335, "lr": 2e-05, "seconds": 74.15691507421434, "peak_mib": 2589.08203125, "samples_per_second": 64.72750090905338, "parameters": 27220145, "trainable_parameters": 5618993, "shared_init_sha256": "46c1b1c404e7d6b4189dd12f8b53493c7615133b92b6a018a8efed5e3aeb6d8b", "layer_mix_ratios": [[1.0, 1.0], [1.0, 1.0]], "inner_lr": 8e-05}
+TRAIN {"step": 400, "loss": 10.811652183532715, "gradient": 5.042998313903809, "intensity": 1.5825004577636719, "ssim": 3.817023277282715, "reconstruction": 0.3691293001174927, "lr": 2e-05, "seconds": 96.21309758163989, "peak_mib": 2589.08203125, "samples_per_second": 66.51894733755012, "parameters": 27220145, "trainable_parameters": 5618993, "shared_init_sha256": "46c1b1c404e7d6b4189dd12f8b53493c7615133b92b6a018a8efed5e3aeb6d8b", "layer_mix_ratios": [[1.0, 1.0], [1.0, 1.0]], "inner_lr": 8e-05}
+TRAIN {"step": 500, "loss": 10.756587982177734, "gradient": 5.004385471343994, "intensity": 1.5545754432678223, "ssim": 3.8410418033599854, "reconstruction": 0.3565869927406311, "lr": 2e-05, "seconds": 118.68885750323534, "peak_mib": 2589.08203125, "samples_per_second": 67.40299606734484, "parameters": 27220145, "trainable_parameters": 5618993, "shared_init_sha256": "46c1b1c404e7d6b4189dd12f8b53493c7615133b92b6a018a8efed5e3aeb6d8b", "layer_mix_ratios": [[1.0, 1.0], [1.0, 1.0]], "inner_lr": 8e-05}

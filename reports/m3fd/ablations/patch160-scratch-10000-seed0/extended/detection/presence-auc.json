@@ -1,0 +1,16 @@
+{
+  "n": 300,
+  "definition": "ROC-AUC for image-level class presence, using the maximum detector confidence after NMS, unreported classes get zero, difficult-only images are ignored for that class",
+  "methods": {
+    "patch160": {
+      "macro_AUC": 0.8001298125559609,
+      "per_class": {
+        "People": 0.841621544599601,
+        "Car": 0.978325682646349,
+        "Bus": 0.8203781512605042,
+        "Motorcycle": 0.6631468376824414,
+        "Truck": 0.6971768465909091
+      }
+    }
+  }
+}

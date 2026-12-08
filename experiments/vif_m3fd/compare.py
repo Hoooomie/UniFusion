@@ -203,6 +203,8 @@ def train(args, device, rank, world):
     if init_checkpoint is not None:
         model.load_state_dict(torch.load(init_checkpoint, map_location="cpu", weights_only=True), strict=True)
         model.shared_init_sha256 = hashlib.sha256(init_checkpoint.read_bytes()).hexdigest()
+    if args.no_input_skip:
+        model.remove_input_skip()
     if args.layer_mix:
         model.enable_layer_mix()
     model.to(device)
@@ -259,6 +261,8 @@ def train(args, device, rank, world):
         signature["inner_lr"] = args.inner_lr
     if args.checkpoint_reconstruction:
         signature["checkpoint_reconstruction"] = True
+    if args.no_input_skip:
+        signature["no_input_skip"] = True
     if args.split_manifest is not None:
         signature["split_manifest_sha256"] = hashlib.sha256(args.split_manifest.read_bytes()).hexdigest()
     if init_checkpoint is not None:
@@ -401,7 +405,12 @@ def load_evaluation_model(args, rank):
                             backbone=getattr(args, "backbone", "vits16"))
         if "layer_mix_logits" in weights:
             model.enable_layer_mix()
+        has_skip = "dino_proessor_A.input_skip_conv.conv.weight" in weights
+        if args.no_input_skip and not has_skip:
+            model.remove_input_skip()
         model.load_state_dict(weights, strict=True)
+        if args.no_input_skip and has_skip:
+            model.remove_input_skip()
         return model
     state = torch.load(args.output / "final.pt", map_location="cpu", weights_only=True)
     if state["step"] != args.steps or state["protocol"]["variant"] != args.variant:
@@ -416,6 +425,8 @@ def load_evaluation_model(args, rank):
                         backbone=state["protocol"].get("backbone", "vits16"))
     if "layer_mix_logits" in state["model"]:
         model.enable_layer_mix()
+    if state["protocol"].get("no_input_skip"):
+        model.remove_input_skip()
     model.load_state_dict(state["model"])
     inference_checkpoint = args.output / f"{args.steps}_G.pth"
     if rank == 0 and not inference_checkpoint.exists():
@@ -517,6 +528,8 @@ def main():
     parser.add_argument("--outer-lr", type=float, default=2e-4)
     parser.add_argument("--lr-final-multiplier", type=float, default=0.1)
     parser.add_argument("--layer-mix", action="store_true")
+    parser.add_argument("--no-input-skip", action="store_true",
+                        help="Remove both raw-input adapter skips in the original model.")
     parser.add_argument("--layer-mix-lr", type=float, default=2e-4)
     parser.add_argument("--reward-checkpoint", type=Path)
     parser.add_argument("--reward-weight", type=float, default=0.0)
@@ -527,6 +540,9 @@ def main():
     parser.add_argument("--save-every", type=int, default=500, choices=(100, 500, 1000))
     parser.add_argument("--amp", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
+    if args.no_input_skip and (args.variant != "original" or
+                              (args.mode == "test" and args.checkpoint is None)):
+        parser.error("--no-input-skip requires the original variant and, in test mode, --checkpoint.")
     if args.task == "pet-mri" and (args.split_manifest is None or not args.split_manifest.is_file()):
         parser.error("--task pet-mri requires an existing --split-manifest.")
     if args.checkpoint is not None and (args.mode != "test" or not args.checkpoint.is_file()):
