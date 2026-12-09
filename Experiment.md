@@ -66,11 +66,11 @@
 
 训练耗时包含数据加载和中间 checkpoint 保存。推理耗时只计模型前向，逐图同步 CUDA，包含首次运行开销。
 
-训练损失（本地 `runs/vif_m3fd/paired-10000-seed0/training-loss.png`）
+[训练损失图](reports/m3fd/ablations/paired-10000-seed0/training-loss.png)
 
-按测试集索引四等分选出的样例（本地 `runs/vif_m3fd/paired-10000-seed0/comparison.png`）
+[按测试集索引四等分选出的样例](reports/m3fd/ablations/paired-10000-seed0/comparison.png)
 
-逐图配对指标（本地 `runs/vif_m3fd/paired-10000-seed0/paired-metrics.csv`） · 机器可读汇总（本地 `runs/vif_m3fd/paired-10000-seed0/summary.json`） · 原版产物（本地 `runs/vif_m3fd/paired-10000-seed0/original`） · MoT 产物（本地 `runs/vif_m3fd/paired-10000-seed0/joint`）
+[逐图配对指标](reports/m3fd/ablations/paired-10000-seed0/paired-metrics.csv) · [机器可读汇总](reports/m3fd/ablations/paired-10000-seed0/summary.json) · 原版产物（本地 `runs/vif_m3fd/paired-10000-seed0/original`） · MoT 产物（本地 `runs/vif_m3fd/paired-10000-seed0/joint`）
 
 <!-- generated-results-end -->
 
@@ -97,7 +97,7 @@
 
 先固定原版 Cross-Attention，做 2×2 对照。四组共用上次的数据划分、随机种子 0 和原尺寸 300 对图评测，使用 2,000 步、全局批量 2 和 128×128 裁块。每组占一张卡，限制 CUDA 分配以保留正在运行的 T1 服务。这个预算用于观察趋势，和此前 10,000 步、批量 16 的结果对应不同实验条件。四组都评测最终 G 权重，让评测权重口径一致。
 
-重新读取训练和测试目录的全部 8,400 张源图，逐张计算 SHA-256，两个划分没有共同的配对 ID 或字节完全相同的 PNG。追加双模态近重复筛查后，发现 33 对测试图和 210 对训练图共有 303 个高相似配对。筛查要求两模态的 48×36 灰度缩略图相关系数均 ≥ 0.995，且平均绝对像素差均 ≤ 4/255。抽查可见测试 01911 和训练 01910、测试 01388 和训练 01389 确实是同场景的相似帧。全 300 对结果仍保留用于同条件对照，另报排除这 33 对后的 267 对子集。该筛选不能保证剩余图像场景完全独立。筛查数据（本地 `runs/vif_m3fd/bilevel-ablation-2000/near-duplicate-screen.json`） · 同场景样例（本地 `runs/vif_m3fd/bilevel-ablation-2000/near-duplicate-examples.png`）
+重新读取训练和测试目录的全部 8,400 张源图，逐张计算 SHA-256，两个划分没有共同的配对 ID 或字节完全相同的 PNG。追加双模态近重复筛查后，发现 33 对测试图和 210 对训练图共有 303 个高相似配对。筛查要求两模态的 48×36 灰度缩略图相关系数均 ≥ 0.995，且平均绝对像素差均 ≤ 4/255。抽查可见测试 01911 和训练 01910、测试 01388 和训练 01389 确实是同场景的相似帧。全 300 对结果仍保留用于同条件对照，另报排除这 33 对后的 267 对子集。该筛选不能保证剩余图像场景完全独立。[筛查数据](reports/m3fd/ablations/bilevel-ablation-2000/near-duplicate-screen.json) · [同场景样例](reports/m3fd/ablations/bilevel-ablation-2000/near-duplicate-examples.png)
 
 M3FD 收录的是配准红外–可见光图像，在这里用于 VIF。原始数据还可用于目标检测及融合后的目标检测。UniFusion 论文的医学、多曝光和多焦点实验分别使用独立数据集。[M3FD 数据说明](https://github.com/JinyuanLiu-CV/TarDAL#m3fd-dataset) · [论文数据说明](https://arxiv.org/html/2603.14214v1#S4.SS1)
 
@@ -129,7 +129,7 @@ M3FD 收录的是配准红外–可见光图像，在这里用于 VIF。原始�
 
 两组同深度实验的初始化哈希一致。逐图配对差值和 95% Bootstrap 区间已保存到 JSON。区间只反映所用测试图与单种子训练。
 
-2×2 逐图评测和权重（本地 `runs/vif_m3fd/bilevel-ablation-2000`） · 均值、差值与区间（本地 `runs/vif_m3fd/bilevel-ablation-2000/summary.json`）
+2×2 逐图评测和权重（本地 `runs/vif_m3fd/bilevel-ablation-2000`） · [均值、差值与区间](reports/m3fd/ablations/bilevel-ablation-2000/summary.json)
 
 在两块分支上，单独改为双层优化后，VIF 提高 0.03185，MI 下降 0.02069。在双层优化下把两块改为四块，MI 提高 0.18078，Qy 下降 0.00124。双层优化与四块一起使用时，相对联合优化加两块，四项均值均提高，MI 和 VIF 的增量分别为 0.16009 和 0.03946。267 对敏感性子集上的对应方向相同。联合优化的四块分支评测从最终权重在两张卡上分片完成，指标按同一 300 对合并，耗时不作横比。
 
@@ -240,9 +240,9 @@ M3FD 收录的是配准红外–可见光图像，在这里用于 VIF。原始�
 
 按预设的四项平均绝对相对差，三组中距离论文报告值最近的是 8e-4（4:1），差距 3.64%。各项对应的最佳取值应结合表格阅读。本轮只用一个训练种子，论文作者实际使用的比例仍未知。
 
-内层学习率实验（本地 `runs/vif_m3fd/original-inner-lr-10000-seed0/lr-sweep.png`）
+[内层学习率对照图](reports/m3fd/ablations/original-inner-lr-10000-seed0/lr-sweep.png)
 
-逐图指标（本地 `runs/vif_m3fd/original-inner-lr-10000-seed0/paired-metrics.csv`） · 均值、差值、区间及最终校验（本地 `runs/vif_m3fd/original-inner-lr-10000-seed0/summary.json`） · 启动命令（本地 `runs/vif_m3fd/original-inner-lr-10000-seed0/run.sh`）
+[逐图指标](reports/m3fd/ablations/original-inner-lr-10000-seed0/paired-metrics.csv) · [均值、差值、区间及最终校验](reports/m3fd/ablations/original-inner-lr-10000-seed0/summary.json) · 启动命令（本地 `runs/vif_m3fd/original-inner-lr-10000-seed0/run.sh`）
 
 
 8e-4 的 VIF 为 0.92254，比论文表 1 高 0.02354。MI 仍低 0.45786，Qabf 和 Qy 分别低 0.00365 和 0.00611。该组相对 2:1 的 Qy 均值差为 +0.00029，逐图配对区间跨零。267 对敏感性子集保持四项指标各自的取值排名。
@@ -273,7 +273,7 @@ M3FD 收录的是配准红外–可见光图像，在这里用于 VIF。原始�
 | MoT 4:1 − 窗口化 MoT 2:1 | +0.12866 | +0.06355 | +0.00243 | -0.00782 |
 | MoT 4:1 − 原版 Cross-Attention 4:1 | -0.28039 | -0.03616 | -0.00614 | -0.00488 |
 
-逐图指标（本地 `runs/vif_m3fd/mot-inner-8e-4-10000-seed0/paired-metrics.csv`） · 均值与配对区间（本地 `runs/vif_m3fd/mot-inner-8e-4-10000-seed0/summary.json`） · [MoT 4:1 权重](checkpoints/m3fd3690-mot-w8-bilevel-rec4-in8e-4-out2e-4-r4to1-10k-s0-G.pth)
+[逐图指标](reports/m3fd/ablations/mot-inner-8e-4-10000-seed0/paired-metrics.csv) · [均值与配对区间](reports/m3fd/ablations/mot-inner-8e-4-10000-seed0/summary.json) · [MoT 4:1 权重](checkpoints/m3fd3690-mot-w8-bilevel-rec4-in8e-4-out2e-4-r4to1-10k-s0-G.pth)
 
 
 本次 4:1 的训练耗时约 33 分 8 秒。相对 MoT 2:1，VIF 在 300 对中的 289 对上更高，Qy 在 264 对上更低。同为 4:1 时，MoT 的四项平均指标均低于原版 Cross-Attention，267 对筛查子集的方向一致。本轮使用单一训练种子 0。
@@ -310,9 +310,9 @@ T1 的 vLLM 依照先前安排保持停服，8 张卡已核对均为 0 MiB 显�
 
 按预设的四项平均绝对相对差，三组中距离论文报告值最近的是 8e-4（4:1），差距 3.64%。各项对应的最佳取值应结合表格阅读。本轮只用一个训练种子，论文作者实际使用的比例仍未知。
 
-内层学习率实验（本地 `runs/vif_m3fd/original-inner-lr-refine-10000-seed0/lr-sweep.png`）
+[内层学习率补充对照图](reports/m3fd/ablations/original-inner-lr-refine-10000-seed0/lr-sweep.png)
 
-逐图指标（本地 `runs/vif_m3fd/original-inner-lr-refine-10000-seed0/paired-metrics.csv`） · 均值、差值、区间及最终校验（本地 `runs/vif_m3fd/original-inner-lr-refine-10000-seed0/summary.json`） · 启动命令（本地 `runs/vif_m3fd/original-inner-lr-refine-10000-seed0/run.sh`）
+[逐图指标](reports/m3fd/ablations/original-inner-lr-refine-10000-seed0/paired-metrics.csv) · [均值、差值、区间及最终校验](reports/m3fd/ablations/original-inner-lr-refine-10000-seed0/summary.json) · 启动命令（本地 `runs/vif_m3fd/original-inner-lr-refine-10000-seed0/run.sh`）
 
 ## 原版 PET–MRI 4:1 基线
 
@@ -520,11 +520,11 @@ MRI 与 PET 的 Y 通道用于训练。外层医学融合损失的强度、梯�
 
 奖励分只在 16/300 对上提高，入选的 20 对均下降。现有结果显示，该训练配置在这批测试整图上的传统指标和奖励分都变差，训练卡数差异仍是归因上的限制。
 
-![MI 跌幅最大的 10 对，红外、可见光、基线、奖励版](runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/scene-comparison/largest-mi-drops.png)
+![MI 跌幅最大的 10 对，红外、可见光、基线、奖励版](reports/m3fd/ablations/reward-0p01-scratch-10000/eval-10000/scene-comparison/largest-mi-drops.png)
 
-![ΔMI 接近中位数的 10 对，红外、可见光、基线、奖励版](runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/scene-comparison/median-mi-scenes.png)
+![ΔMI 接近中位数的 10 对，红外、可见光、基线、奖励版](reports/m3fd/ablations/reward-0p01-scratch-10000/eval-10000/scene-comparison/median-mi-scenes.png)
 
-[300 对逐图数据](runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/scene-comparison/all-300.csv) · [入选 20 对](runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/scene-comparison/selected-20.csv) · [四项指标与配对区间](runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000/summary.json)
+[300 对逐图数据](reports/m3fd/ablations/reward-0p01-scratch-10000/eval-10000/scene-comparison/all-300.csv) · [入选 20 对](reports/m3fd/ablations/reward-0p01-scratch-10000/eval-10000/scene-comparison/selected-20.csv) · [四项指标与配对区间](reports/m3fd/ablations/reward-0p01-scratch-10000/eval-10000/summary.json)
 
 ## MLLM 四图盲评
 

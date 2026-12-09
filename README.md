@@ -15,6 +15,7 @@ The framework of the proposed SwinFusion for multi-modal image fusion and digita
 For this fork's M3FD experiments, see the [reproduction guide](experiments/vif_m3fd/README.md)
 and the [trained checkpoints](checkpoints/README.md). The [RoadScene benchmark](reports/roadscene/README.md)
 reports cross-dataset IVIF results for nine checkpoints on 221 image pairs.
+The [experiment materials index](reports/m3fd/README.md) links to the report, slides, plots, and evaluation data.
 
 Download the training dataset and the dinov3_vits16 pre-trained model from [**Here**](https://pan.baidu.com/s/1N9VWfRL4ysWR6y46zAYESw?pwd=tnf6).
 Put the dataset in **./Dataset/trainsets/**. 
