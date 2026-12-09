@@ -691,3 +691,36 @@ ViT-S/16 原版的两路 adapter 都在最后一次上采样后，将 24 通道�
 在同一批九组融合图上补测 SSIM、SCD、CC、EN、SD、SF、Nabf、NIQE、BRISQUE、MUSIQ、MANIQA、LPIPS_IR、LPIPS_VIS 和 EVAFusion。连同前述四项，18 项指标均覆盖每组完整的 221 对。RoadScene 缺少与这批配准图对应的检测真值，mAP 与类别存在 AUC 暂缺。[完整均值](reports/roadscene/extended/roadscene-extended-summary.csv) · [逐图数据](reports/roadscene/extended/per-image/) · [评测协议](reports/roadscene/extended/README.md)
 
 原版 4:1 的 EVAFusion 最高（4.0340），与可见光源图的 LPIPS 最低（0.2624）。ViT-B/16 的 SSIM 最高（0.7244），Nabf 最低（0.0192）。ReFusion 的 MUSIQ 和 MANIQA 最高，TDFusion 的 NIQE 最低，作者 G 的 BRISQUE 最低。相对原版，奖励组的 NIQE 从 3.5606 降至 3.4540，BRISQUE 从 27.8404 降至 26.5044，EVAFusion 从 4.0340 降至 3.8387。
+
+## M3FD 行人与邻近背景的局部反差
+
+在原版 4:1 的融合图中，部分行人的躯干与邻近背景的亮度差变小。以 `01301` 的第 2 个行人为例，融合图的局部灰度差为 15，红外和可见光源图分别为 62 和 61。融合图的背景灰度中位数为 148，高于可见光的 115，接近红外的 163。[六个样例的并排图](reports/m3fd/pedestrian-background-blending/pedestrian-background-comparison.jpg) · [样例及 ROI 坐标](reports/m3fd/pedestrian-background-blending/selected-scenes.csv)
+
+### 逐区域筛查
+
+遍历官方 300 对图和对应检测框，其中 242 张图包含 1,090 个行人框。取宽至少 32 像素、高至少 64 像素的 269 个框，在同一高度选取躯干和左右邻近背景窗口。背景窗口中至少 80% 的像素位于所有标注框之外。局部灰度差为两个窗口的 8 位灰度中位数之差的绝对值，筛查时背景中位数仅用标注框外像素计算。最终测得 124 张图中的 193 个行人框和 311 个有效侧窗。
+
+定向筛选要求红外背景比可见光亮至少 40 灰度级，融合背景比可见光亮至少 30 灰度级，后者占前者的 55%–150%，且融合灰度差不大于 24。满足条件的有 12 张图、19 个侧窗。每图按分数保留一处，再经目视检查选取下表 6 例。[筛查脚本](reports/m3fd/pedestrian-background-blending/screen.py) · [选样脚本](reports/m3fd/pedestrian-background-blending/gallery.py) · [311 个侧窗数据](reports/m3fd/pedestrian-background-blending/all-pedestrian-flanks.csv)
+
+| 样例 | 背景灰度（红外 / 可见光 / 融合） | 躯干与背景灰度差（红外 / 可见光 / 融合） |
+| --- | ---: | ---: |
+| `04026` | 161 / 35 / 145 | 8 / 2 / 3 |
+| `04018` | 175 / 37 / 153 | 3 / 2 / 4 |
+| `03989` | 146 / 44 / 137 | 13 / 20 / 2 |
+| `01443` | 174 / 127 / 167 | 8 / 9 / 1 |
+| `01301` | 163 / 115 / 148 | 62 / 61 / 15 |
+| `01415` | 141 / 87 / 124 | 60 / 38 / 15.5 |
+
+融合背景的亮度与细节可能更接近不同源图。在 `04026` 的背景窗口内，融合图高通残差与可见光的相关系数为 0.938，与红外的相关系数为 0.291。高通残差用原灰度减去 σ=3 像素的高斯平滑结果。在 `03989` 中，融合背景的高通残差与红外的相关更高（0.878 对 0.429）。[逐区域数据](reports/m3fd/pedestrian-background-blending/selected-scenes.csv) · [`04026` 整图和取样位置](reports/m3fd/pedestrian-background-blending/04026-full-scene.jpg)
+
+### 低频亮度干预
+
+固定原版 4:1 输出，对上述 6 个样例做图像级干预。校正量为融合图与可见光图的低频灰度差（高斯 σ=12 像素）乘 0.25，再截到 0–35 灰度级。全图校正从 RGB 各通道减去该值。保护目标框的版本先将全部标注框向外扩 8 像素，再用 σ=12 像素的高斯平滑生成保护权重。干预对照在固定躯干和背景窗口内重新测量中位灰度，背景取完整窗口。[干预脚本](reports/m3fd/pedestrian-background-blending/tone_probe.py) · [三组并排图](reports/m3fd/pedestrian-background-blending/tone-intervention.jpg)
+
+| 干预 | 6 例灰度差均值 | `04026` | `01301` |
+| --- | ---: | ---: | ---: |
+| 原始融合图 | 6.75 | 3 | 15 |
+| 全图校正 | 3.83 | 1 | 2 |
+| 保护目标框后校正 | 19.25 | 30 | 21 |
+
+保护框后校正在 6 例中的灰度差均高于原始输出。全图校正有时会同时压低行人与背景，例如 `01301` 的躯干从 163 降到 141，背景从 148 降到 139。这组结果说明各区域的亮度校正会改变局部反差。干预依赖真值标注框，证据范围为这 6 个定向样例。总体画质和检测收益仍需另评。[18 条逐图干预结果](reports/m3fd/pedestrian-background-blending/tone-intervention.csv)
