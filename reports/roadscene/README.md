@@ -11,3 +11,5 @@
 [均值汇总](roadscene-summary.csv) · [逐图指标](per-image/) · [报告正文](../../Experiment.md#roadscene-跨数据集评测)
 
 补测了 14 项非 MLLM 指标。扩展表汇总同一批 221 对图上的全部 18 项结果。[扩展评测协议与数据](extended/README.md)
+
+语义与冲突门控的 16 组消融覆盖完整 RoadScene 和 T&R 代理集，另有同环境 4:1 校准基线。详见[评测说明](value-grid-s0/README.md)与[离线热力图](value-grid-s0/index.html)。

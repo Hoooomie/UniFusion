@@ -1,7 +1,28 @@
 /data/M3FD/
-/weights/
 /.venv-unifusion/
 /.experiment-tmp/
 /runs/
 /BaiduNet/
 /data/PET-MRI/
+
+# Model weights and training checkpoints at any depth
+weights/
+*.pth
+*.pt
+*.pth.tar
+*.pt.tar
+*.ckpt
+*.ckpt.*
+*.distcp
+*.safetensors
+*.bin
+*.onnx
+*.onnx.data
+*.weights
+*.h5
+*.keras
+*.t7
+
+# Temporary checkpoints written by experiments/vif_m3fd/compare.py
+latest.partial
+*_G.partial

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UniFusion · 语义与冲突信息的注入位置</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:28px 20px 60px;max-width:1170px;color:#142e3d;background:#f3f6f8;font:16px/1.6 system-ui,sans-serif}
+h1,h2,p{margin:.5em 0}h1{font-size:clamp(24px,4vw,35px)}h2{font-size:21px}p,small{color:#496172}
+header b,a{color:#006968}a{margin-right:16px}section{background:white;border:1px solid #dce6ec;border-radius:12px;padding:20px;margin-top:22px}
+nav,.controls{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:12px 0}
+select{background:#fff;border:1px solid #94aebc;border-radius:6px;font:inherit;color:#153748;padding:4px 8px;max-width:100%}
+.grid{display:grid;grid-template-columns:90px repeat(4,minmax(0,1fr));gap:5px;align-items:stretch;text-align:center}
+.axis{align-self:center;font-size:14px;color:#476070;font-weight:600}
+button{border:2px solid transparent;color:inherit;border-radius:6px;cursor:pointer;padding:10px 1px;font:inherit;font-size:clamp(11px,2.4vw,19px);font-variant-numeric:tabular-nums}
+button.chosen{border-color:#cf621d}button.base{border-color:#214384}button span{display:block;font-size:13px}
+#comparison{font-variant-numeric:tabular-nums;font-weight:600}figure{margin:0;text-align:center}figcaption{font-size:14px;font-weight:600;margin:6px 0}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure div{overflow:hidden;position:relative;background:#e9eef2}img{position:absolute;max-width:none}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:7px;border-bottom:1px solid #e2e9ed}td:first-child,th:first-child{text-align:left}
+.scroll{overflow:auto} .caption{font-size:14px} @media(max-width:620px){body{padding:10px}section{padding:10px}.grid{grid-template-columns:40px repeat(4,minmax(0,1fr));gap:2px}.axis,button span{font-size:11px}button{font-size:11px;overflow-wrap:anywhere}.photos{gap:5px}figcaption{font-size:12px}}
+</style>
+<header>
+<b>UniFusion　/　M3FD　/　seed 0</b>
+<h1>语义与冲突信息放在哪里</h1>
+<p>每个模型从同一 E2 权重微调 2,000 步。行表示 DINOv3 语义，列表示冲突图。所有模型保留局部空间门控。</p>
+<nav><a href="summary.csv">完整指标</a><a href="paired.csv">配对区间</a><a href="interventions.csv">干预结果</a><a href="opposite-by-image.csv">逐图缺口</a><a href="examples.csv">样例清单</a></nav>
+</header>
+<section>
+<h2>16 组指标对比</h2>
+<div class="controls">
+<label>集合 <select id="subset"><option value="300">300 对发现集</option><option value="267">267 对去近重复子集</option></select></label>
+<label>指标 <select id="metric"></select></label>
+</div>
+<p class="caption">Ø 不引入该信号　 G 外部门控　 X 第一轮注意力的 V 分支　 GX 两处同时引入</p>
+<div id="matrix" class="grid"></div>
+<p class="caption">颜色越深代表数值越大。点击单元格切换实验组，橙框为实验组，蓝框为参照组。</p>
+<div class="controls"><label>实验组 <select id="run"></select></label><label>参照组 <select id="ref"></select></label></div>
+<div id="comparison"></div>
+<p class="caption">差值为实验组减参照组。按图配对重采样 5,000 次，报告 95% 百分位区间。百分比的差值单位为百分点。区间未校正多重比较，也未包含不同训练种子的波动。性能开销按同一次整图计时展示。</p>
+</section>
+<section>
+<h2>同一场景的细节</h2>
+<div class="controls"><select id="scene" aria-label="场景"></select><select id="zoom" aria-label="视图"><option value="crop">行人局部</option><option value="full">完整图像</option></select></div>
+<div class="photos" id="photos"></div>
+<p class="caption">沿用上方实验组和参照组。两张固定样例以外，按发现集 B12 减 A11 的反向缺口排序，保留最小、中位和最大变化。图下 D 为该图全部反向窗的平均值。点击图像查看原尺寸。</p>
+</section>
+<section>
+<h2>实验组的推理干预</h2>
+<p id="controlTitle"></p>
+<div class="scroll"><table><thead><tr><th>单项干预</th><th>像素 MAE</th><th>反向 D 变化</th><th>95% 区间</th></tr></thead><tbody id="interventions"></tbody></table></div>
+<p class="caption">每次只施加一项干预。正值表示反向缺口增大。关闭 V 分支时保留外部门控，空间扰动则作用于该信号的全部启用路径。干预结果用于诊断，架构比较以独立训练结果为准。</p>
+</section>
+<script>
+const data = __GRID_DATA__;
+const el = id => document.getElementById(id);
+const names = data.grid.flat(), labels = ['Ø','G','X','GX'];
+function option(id, value, text) { el(id).add(new Option(text,value)); }
+for (const [k, [label]] of Object.entries(data.metrics)) option('metric',k,label);
+for (const n of names) for(const id of ['run','ref']) option(id,n,n);
+data.scenes.forEach((s,i)=>option('scene',i,s.id+' · '+s.selection+' · 行人 '+s.person));
+el('run').value='B12'; el('ref').value='A11';
+function render(){
+ const subset=el('subset').value, k=el('metric').value, run=el('run').value, ref=el('ref').value;
+ const vals=data.values[subset], [label,scale,precision]=data.metrics[k];
+ const all=names.map(n=>vals[n][k]), lo=Math.min(...all), hi=Math.max(...all);
+ const fmt=(x,p=precision)=>(x*scale).toFixed(p);
+ const axis=x=>'<div class="axis">'+x+'</div>';
+ let grid=axis('S / C')+labels.map(axis).join('');
+ data.grid.forEach((row,i)=>{
+  grid+=axis(labels[i]);
+  for(const n of row){
+    const v=vals[n][k], ratio=hi===lo?0.35:(v-lo)/(hi-lo);
+    const style='background:hsl(181,50%,'+(96-69*ratio)+'%);color:'+(ratio>.66?'white':'#102e3b');
+    const mark=n===run?'chosen':n===ref?'base':'';
+    grid+='<button data-name="'+n+'" class="'+mark+'" style="'+style+'"><span>'+n+'</span>'+fmt(v)+'</button>';
+  }
+ });
+ el('matrix').innerHTML=grid;
+ const key=[subset,k,run,ref].join('/'), rev=[subset,k,ref,run].join('/');
+ let interval=data.pairs[key];
+ if(!interval && data.pairs[rev]){const [d,l,h]=data.pairs[rev];interval=[-d,-h,-l];}
+ const f=x=>fmt(x,precision+1);
+ el('comparison').textContent=run+' − '+ref+'　'+label+'　'+f(vals[run][k]-vals[ref][k])+
+   (interval?'　95% 区间 ['+f(interval[1])+', '+f(interval[2])+']':'');
+ const s=data.scenes[+el('scene').value], crop=el('zoom').value==='crop';
+ const w=crop?s.size:s.width,h=crop?s.size:s.height, x=crop?s.left:0,y=crop?s.top:0;
+ el('photos').innerHTML=[run,ref,'IR','VIS'].map(n=>{
+   const src='images/'+s.id+'-'+n+'.png';
+   const title=n in s?n+'　D = '+s[n].toFixed(2):(n==='IR'?'红外':'可见光');
+   return '<figure><div style="aspect-ratio:'+w+'/'+h+'"><a href="'+src+'"><img alt="'+s.id+' '+n+'" style="width:'+100*s.width/w+'%;left:'+-100*x/w+'%;top:'+-100*y/h+'%" src="'+src+'"></a></div><figcaption>'+title+'</figcaption></figure>';
+ }).join('');
+ const titles={identity:'固定外部门控',roll:'错移冲突图',shuffle:'打乱语义位置',no_semantic_value:'关闭语义 V 残差',no_conflict_value:'关闭冲突 V 调制'};
+ const controls=data.controls.filter(r=>r.name===run && r.subset===subset);
+ el('controlTitle').textContent=run+'　'+subset+' 对图像';
+ el('interventions').innerHTML=controls.map(r=>'<tr><td>'+titles[r.control]+'</td><td>'+r.mae_8bit.toFixed(3)+'</td><td>'+r.delta_opp_D.toFixed(3)+'</td><td>['+r.low.toFixed(3)+', '+r.high.toFixed(3)+']</td></tr>').join('') || '<tr><td colspan="4">该对照未做额外干预</td></tr>';
+}
+el('matrix').onclick=e=>{const cell=e.target.closest('button');if(cell){el('run').value=cell.dataset.name;render();}};
+for(const id of ['run','ref','scene','metric','zoom','subset']) el(id).onchange=render;
+render();
+</script>
+</html>

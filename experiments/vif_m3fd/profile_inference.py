@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import torch
 
-from compare import dataset, load_evaluation_model
+from compare import dataset, load_evaluation_model, gates
 
 
 @torch.inference_mode()
@@ -29,8 +29,7 @@ def profile(model, pairs, warmup, repeats, amp):
         return measure
 
     def fusion_only(a, b):
-        fused = model.fuse(*model.encode(a, b))
-        return fused[..., :a.shape[-2], :a.shape[-1]]
+        return gates.predict(model, a, b)
 
     with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp):
         for index in range(warmup):
@@ -47,6 +46,8 @@ def profile(model, pairs, warmup, repeats, amp):
                 (model.representation_modules()[3], "forward", "Reconstruction B"),
                 (model, "fuse", "Fusion"),
             ):
+                if module is None:
+                    continue
                 stack.enter_context(patch.object(module, method, timed(label, getattr(module, method))))
             forward = timed("Full forward", model)
             for _ in range(repeats):
@@ -75,6 +76,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--variant", choices=("original", "joint"), default="original")
+    parser.add_argument("--experiment", choices=gates.NAMES)
     parser.add_argument("--task", choices=("vif", "pet-mri"), default="vif")
     parser.add_argument("--split-manifest", type=Path)
     parser.add_argument("--rec-depth", type=int, default=4)

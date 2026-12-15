@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UniFusion · 红外与可见光跨数据集评测</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:2rem 1rem 4rem;max-width:1120px;background:#f4f7fa;color:#182636;font:16px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,details{padding:1.2rem 1.5rem;border:1px solid #d5dfe7;border-radius:14px;background:white;margin-bottom:1rem}
+header{border-top:5px solid #047568}h1{font-size:1.75rem;line-height:1.3;margin:.55rem 0}h2{font-size:1rem;margin:1rem 0 .4rem}
+p{margin:.5rem 0}a,summary,header b{color:#02665c}a{margin-right:.7rem}summary{font-size:1.15rem;font-weight:bold;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,425px),1fr));gap:1rem}
+table{border-spacing:3px;width:100%;text-align:center;font-size:.9rem;white-space:nowrap}
+th,td{border-radius:4px;background:#f0f4f8;padding:.42rem .18rem}th{color:#334961;font-weight:600}
+caption{text-align:left;font-weight:bold;font-size:1rem}small{display:block;opacity:.8}
+.scroll{overflow-x:auto}.note{color:#506078;font-size:.92rem}footer{padding:0 .25rem}
+@media(max-width:550px){body{padding:.65rem}header,details{padding:.75rem}table{font-size:.78rem}}
+</style>
+<header>
+<b>UniFusion　/　IVIF　/　Seed 0</b>
+<h1>语义与冲突如何进入融合网络</h1>
+<p>16 组固定权重加一组本地 4:1 基线。四项指标均为逐图均值，越高越好。点击标题可收起或展开各组数据。</p>
+<p>行是语义，列是冲突。关表示关闭该信号，G 仅走空间门控，X 仅进入交叉注意力的 V，两处表示同时启用。每张图单独着色，深色代表该图内数值较高。颜色无法反映跨图差距。</p>
+<p class="note">T&amp;R 使用 TarDAL 代理集。RoadScene 的作者 G 来自历史记录，同一份 4:1 权重在本次环境下的 VIF 低了 0.00813。两组数据存在重叠，分别解读。</p>
+<a href="summary.csv">全部均值</a><a href="paired.csv">配对差值</a><a href="per-image.csv">逐图分数</a><a href="overlap.csv">重叠清单</a><a href="README.md">评测说明</a>
+</header>
+<main>{{SECTIONS}}</main>
+<footer class="note">
+区间使用 5,000 次配对自助重采样。完全重复的图像一起抽样。区间仅反映单个训练种子的图像抽样差异，未做多重比较校正。
+<a href="https://arxiv.org/html/2603.14214v1#S4.T1">UniFusion 表 1</a><a href="../../m3fd/value-grid-s0/index.html">M3FD 消融</a>
+</footer>
+</html>

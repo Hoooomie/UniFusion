@@ -13,6 +13,15 @@ def _luminance(x):
     return 0.299 * x[:, :1] + 0.587 * x[:, 1:2] + 0.114 * x[:, 2:3]
 
 
+def edge_weight(di, dv, low=5., high=20., magnitude_only=False):
+    """Shared per-edge prior. Both differences are in 8-bit luminance units."""
+    strength = torch.minimum(di.abs(), dv.abs())
+    weight = ((strength - low) / (high - low)).clamp_(0, 1)
+    if not magnitude_only:
+        weight.mul_(di * dv < 0)
+    return weight
+
+
 @torch.no_grad()
 def conflict_map(ir, vis, radii=(8, 16, 32), *, directional=False, stride=8,
                  low=5., high=20., magnitude_only=False):
@@ -44,10 +53,7 @@ def conflict_map(ir, vis, radii=(8, 16, 32), *, directional=False, stride=8,
                 continue
             length = size - r
             di, dv = (y.narrow(axis, r, length) - y.narrow(axis, 0, length)).chunk(2, 1)
-            strength = torch.minimum(di.abs(), dv.abs())
-            weight = ((strength - low) / (high - low)).clamp_(0, 1)
-            if not magnitude_only:
-                weight.mul_(di * dv < 0)
+            weight = edge_weight(di, dv, low, high, magnitude_only)
             for start, channel in ((r, backward), (0, backward + 1)):
                 scores[:, channel:channel + 1].narrow(axis, start, length).copy_(weight)
                 valid.narrow(axis, start, length).add_(1)

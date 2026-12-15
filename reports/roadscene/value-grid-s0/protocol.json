@@ -1,0 +1,41 @@
+{
+  "datasets": {
+    "TNO37": [
+      "tno.zip",
+      37,
+      "d3a92d1e567047cfa1a0c9e48b1832ebdcbc277f6dc0ca52cc3bf0db0230c436"
+    ],
+    "Road42": [
+      "roadscene.zip",
+      42,
+      "525fa313099851af43e35a0c0b2012a2b9e795e323c53c4b520c3e674db55d32"
+    ],
+    "Road221": [
+      "roadscene.zip",
+      221,
+      "8327708669f6c44e7ec6591d9e7a870b8b51617d210c5f1304f2a771cc86ef65"
+    ]
+  },
+  "road_url": "https://codeload.github.com/hanna-xu/RoadScene/zip/ab71420f8fc96396eeb97eecf3694909b3feb656",
+  "tr_source": "TarDAL proxy, not verified against UniFusion",
+  "checkpoints": {
+    "E0-old": "46c1b1c404e7d6b4189dd12f8b53493c7615133b92b6a018a8efed5e3aeb6d8b",
+    "A00": "42f74f9fd49e4662af7242eaa06d0de35a7eb39b5076d47a258153da637ce6cd",
+    "A10": "38ce738a9e646fc82e23e072ffc1b32ca5817fc8e7da2d7c746032bf87c59d17",
+    "B01": "bc4d7ad31c2a9d920a016a57c2abbe68d5cc97d9354892f6c39069c9ea4dbad1",
+    "B02": "bc271d8859750f6ee5c64eef1c023393125f8d531969cfd0462ae16d2936b61c",
+    "A01": "079a871f3d18ca12744156a007b6699d2a3c798aea3cd8598df22285f2aec8be",
+    "A11": "2b5d3a70e5ab59deb2d92b384e147d3a341482dba37a161ddb3decae686ca187",
+    "B03": "7172dd14ca2309a46e9d4e3331728443e274fa26ef3cd8eebebe371b0fcd9e58",
+    "B04": "6dbfc658463032c93f38b6c6d2bc764b77115aa98209607c68baf5c567ed9973",
+    "B05": "76b92f3c929393210bd1717c816ccf0bde468af43d9299fea76cf59f49ade767",
+    "B06": "a55fac0a94d35501b3dd5b8cd075c06c92728e565562525a0ee93294b5dec3e2",
+    "B07": "6c61cfa9b96a3ca3ca555e19c24e9c83a55036ae7c69bb5be2b1bc6ae1d6d7df",
+    "B08": "71b368b4c4c083211b1035f4fb8565aa63074cae1d137b64a616d02c5b780c97",
+    "B09": "a83abba00a04b33c45339bf3d48bc934fe83be47cd14f78f330eea60eb677b32",
+    "B10": "0a04a3598db23877914caa4b6bd4aba68a8a16a7b89026e976a01cf709261f02",
+    "B11": "0d860fb1c87ab4f53f4722a69aa743422388188486eafff82083226d4aa3632c",
+    "B12": "ac8e3f93548d1277533b22545fedf01ace95e1664a1cbf1e7414aef5c13e2d74"
+  },
+  "precision": "BF16 model, IEEE FP32 VIF"
+}

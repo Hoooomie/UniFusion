@@ -154,11 +154,23 @@ class CrossAttention(nn.Module):
         self.kv_dwconv = nn.Conv2d(dim*2, dim*2, kernel_size=3, stride=1, padding=1, groups=dim*2, bias=bias)
         self.project_out = nn.Conv2d(dim, dim, kernel_size=1, bias=bias)
 
-    def forward(self, x, y):
+    def forward(self, x, y, *, value_delta=None, head_gain=None):
         b, c, h, w = x.shape
         q = self.q_dwconv(self.q(x))
         kv = self.kv_dwconv(self.kv(y))
         k, v = kv.chunk(2, dim=1)
+
+        # Inject after both pre-norm and the KV depthwise convolution. Scale
+        # the semantic residual by the ORIGINAL donor RMS, independent of C.
+        if value_delta is not None:
+            rms = v.detach().float().square().mean((-2, -1), keepdim=True).sqrt()
+            delta = F.interpolate(value_delta, (h, w), mode="bilinear", align_corners=False)
+            delta = (rms * delta.float().tanh()).to(v.dtype)
+        if head_gain is not None:
+            adjusted = v.unflatten(1, (self.num_heads, -1)) * head_gain[:, :, None]
+            v = adjusted.flatten(1, 2).to(v.dtype)
+        if value_delta is not None:
+            v = v + delta
 
         q = rearrange(q, 'b (head c) h w -> b head c (h w)',
                       head=self.num_heads)
@@ -205,8 +217,8 @@ class CrossTransformerBlock(nn.Module):
         self.norm2 = LayerNorm(dim, LayerNorm_type)
         self.ffn = FeedForward(dim, ffn_expansion_factor, bias)
 
-    def forward(self, x, y):
-        x = x + self.attn(self.norm1(x), self.norm1_(y))
+    def forward(self, x, y, *, value_delta=None, head_gain=None):
+        x = x + self.attn(self.norm1(x), self.norm1_(y), value_delta=value_delta, head_gain=head_gain)
         x = x + self.ffn(self.norm2(x))
         return x
 
@@ -337,6 +349,82 @@ class DinoV3_UNet(nn.Module):
 
         return out
 
+class DetailAdapter(nn.Module):
+    """Keep the input half of a ViT-S adapter, including its projection bias."""
+
+    def __init__(self, adapter):
+        super().__init__()
+        self.input_skip_conv = adapter.input_skip_conv
+        n = self.input_skip_conv.conv.out_channels
+        source = adapter.final_conv
+        self.final_conv = nn.Conv2d(n, source.out_channels, 1, device=source.weight.device,
+                                    dtype=source.weight.dtype)
+        with torch.no_grad():
+            self.final_conv.weight.copy_(source.weight[:, -n:])
+            self.final_conv.bias.copy_(source.bias)
+
+    def forward(self, x):
+        return self.final_conv(self.input_skip_conv(x))
+
+
+class SpatialGate(nn.Module):
+    """Local gain and optional first-round, donor-specific value conditioning."""
+
+    def __init__(self, semantic, *, semantic_route="gate", conflict_route="gate"):
+        super().__init__()
+        self.local = nn.ModuleList(nn.Conv2d(64, 16, 1) for _ in range(2))
+        self.head = nn.Sequential(nn.Conv2d(67, 32, 3, padding=1), nn.GELU(), nn.Conv2d(32, 1, 1))
+        nn.init.zeros_(self.head[-1].weight)
+        nn.init.zeros_(self.head[-1].bias)
+        self.semantic = nn.ModuleList(nn.Conv2d(384, 16, 1) for _ in range(2)) if semantic else None
+        self.gate_semantic = semantic_route in ("gate", "both")
+        self.gate_conflict = conflict_route in ("gate", "both")
+        self.value_semantic = self.value_conflict = None
+        if semantic_route in ("value", "both"):
+            self.value_semantic = nn.ModuleList(nn.Conv2d(16, 64, 1, bias=False) for _ in range(2))
+            for proj in self.value_semantic:
+                nn.init.zeros_(proj.weight)
+        if conflict_route in ("value", "both"):
+            self.value_conflict = nn.Conv2d(3, 8, 1, bias=False)
+            nn.init.zeros_(self.value_conflict.weight)
+
+    def forward(self, details, tokens, conflict=None, *, return_values=False):
+        local = [proj(F.avg_pool2d(x, 8)) for proj, x in zip(self.local, details)]
+        b, _, h, w = local[0].shape
+        context = local[0].new_zeros(b, 32, h, w)
+        deltas = (None, None)
+        if self.semantic is not None:
+            projected = [proj(t) for proj, t in zip(self.semantic, tokens)]
+            if self.gate_semantic:
+                context = torch.cat([F.interpolate(t, (h, w), mode="bilinear", align_corners=False)
+                                     for t in projected], dim=1)
+            if self.value_semantic is not None:
+                deltas = tuple(proj(t) for proj, t in zip(self.value_semantic, projected))
+        if conflict is None:
+            conflict = local[0].new_zeros(b, 3, h, w)
+        else:
+            # The source map covers real pixels only. Do not invent conflicts
+            # in the right/bottom cells introduced by the ViT reflection pad.
+            dh, dw = h - conflict.size(-2), w - conflict.size(-1)
+            if dh not in (0, 1) or dw not in (0, 1):
+                raise ValueError("Expected a stride-8 conflict map on the unpadded inputs")
+            conflict = F.pad(conflict.to(local[0].dtype), (0, dw, 0, dh))
+        gain = None
+        if self.value_conflict is not None:
+            gamma = F.interpolate(self.value_conflict(conflict), details[0].shape[-2:],
+                                  mode="bilinear", align_corners=False)
+            gain = 1.0 + 0.5 * gamma.float().tanh()
+        inputs = torch.cat([*local, context, conflict if self.gate_conflict else torch.zeros_like(conflict)], dim=1)
+        def upsample(t):
+            return F.interpolate(t.float(), details[0].shape[-2:], mode="bilinear", align_corners=False)
+
+        if return_values and hasattr(self, "reference"):
+            hidden = self.head[1](self.head[0](inputs))
+            return upsample(self.head[2](hidden)).sigmoid(), deltas, gain, upsample(self.reference(hidden))
+        gate = upsample(self.head(inputs)).sigmoid()
+        return (gate, deltas, gain) if return_values else gate
+
+
 class Reconstruction(nn.Module):
     def __init__(self, embed_dim, depth=2):
         super(Reconstruction, self).__init__()
@@ -420,6 +508,32 @@ class DinoFusion(nn.Module):
         self.lock_backbone()
         self.register_parameter("layer_mix_logits", None)
 
+    def keep_input_only(self):
+        self.dino_proessor_A = DetailAdapter(self.dino_proessor_A)
+        self.dino_proessor_B = DetailAdapter(self.dino_proessor_B)
+        self.extractor = None
+
+    def start_gate_tuning(self, backbone, *, gated=True, conflict_fn=None,
+                          semantic_route="gate", conflict_route="gate"):
+        self.tuning = True
+        for module in self.representation_modules():
+            module.requires_grad_(False).eval()
+        if backbone is not None:
+            self.extractor = backbone.requires_grad_(False).eval()
+        if gated:
+            self.gate = SpatialGate(backbone is not None, semantic_route=semantic_route,
+                                    conflict_route=conflict_route)
+            self.conflict_fn = conflict_fn
+
+    def train(self, mode=True):
+        super().train(mode)
+        if self.extractor is not None:
+            self.extractor.eval()
+        if getattr(self, "tuning", False):
+            for module in self.representation_modules():
+                module.eval()
+        return self
+
     def remove_input_skip(self):
         self.dino_proessor_A.remove_input_skip()
         self.dino_proessor_B.remove_input_skip()
@@ -475,7 +589,7 @@ class DinoFusion(nn.Module):
     def representation_modules(self):
         return self.dino_proessor_A, self.dino_proessor_B, self.recA, self.recB
 
-    def encode(self, A, B, *, train_layer_mix=False):
+    def prepare_pair(self, A, B):
         A = self.process(A)
         B = self.process(B)
         # print("Initializing the model")
@@ -491,14 +605,10 @@ class DinoFusion(nn.Module):
         x = (x - self.mean_A) * self.img_range
         y = (y - self.mean_B) * self.img_range
 
-        # Feedforward
-        # patch_h, patch_w = x.shape[-2] // 16, x.shape[-1] // 16
-        # x = self.head_A(self.dino_ectractor(x), patch_h, patch_w)
-        # y = self.head_B(self.dino_ectractor(y), patch_h, patch_w)
+        return x, y
 
-        # x = self.conv_A(x)
-        # y = self.conv_B(y)
-
+    def encode(self, A, B, *, train_layer_mix=False):
+        x, y = self.prepare_pair(A, B)
         logits = self.layer_mix_logits
         if logits is None:
             return self.dino_proessor_A(x), self.dino_proessor_B(y)
@@ -506,9 +616,10 @@ class DinoFusion(nn.Module):
             logits = logits.detach()
         return self.dino_proessor_A(x, mix_logit=logits[0]), self.dino_proessor_B(y, mix_logit=logits[1])
 
-    def fuse(self, x, y):
-        x = self.crossformer_A0(x,y)
-        y = self.crossformer_B0(y,x)
+    def fuse(self, x, y, *, deltas=(None, None), head_gain=None):
+        # Q comes from the receiver. K and V come from the other modality.
+        x = self.crossformer_A0(x, y, value_delta=deltas[1], head_gain=head_gain)
+        y = self.crossformer_B0(y, x, value_delta=deltas[0], head_gain=head_gain)
         x = self.crossformer_A1(x,y)
         y = self.crossformer_B1(y,x)
         x = self.crossformer_A2(x,y)
@@ -524,7 +635,73 @@ class DinoFusion(nn.Module):
         x = x / self.img_range + self.mean
         return x
 
-    def forward(self, a, b, *, stage="full"):
+    def predict(self, a, b, *, control="normal", return_gate=False, return_parts=False, scale=1.):
+        correction = getattr(self, "contrast_fn", None)
+        intervention = control
+        if correction is not None and control in ("no_flip", "fixed_ir", "fixed_vis", "off"):
+            control = "normal"
+        if return_parts and correction is None:
+            raise ValueError("Contrast diagnostics require a round-two model")
+        h, w = a.shape[-2:]
+        if not hasattr(self, "gate"):
+            if control != "normal" or return_gate:
+                raise ValueError("Gate diagnostics require a gated model")
+            fused = self.fuse(*self.encode(a, b))[..., :h, :w]
+            if return_parts:
+                return correction(a, b, fused, None, None)
+            return fused
+        if control == "shuffle" and self.extractor is None:
+            raise ValueError("Token shuffling requires a ViT")
+        if control == "roll" and self.conflict_fn is None:
+            raise ValueError("Conflict rolling requires a conflict map")
+        if control == "no_semantic_value" and self.gate.value_semantic is None:
+            raise ValueError("No semantic V injection in this model")
+        if control == "no_conflict_value" and self.gate.value_conflict is None:
+            raise ValueError("No conflict V modulation in this model")
+        if control not in ("normal", "identity", "shuffle", "roll", "no_semantic_value", "no_conflict_value"):
+            raise ValueError(f"Unsupported gate control: {control}")
+        with torch.no_grad():
+            # Compute after geometric augmentation but before mean subtraction or padding.
+            conflict = self.conflict_fn(a, b) if self.conflict_fn is not None else None
+            if control == "roll":
+                ch, cw = conflict.shape[-2:]
+                conflict = conflict.roll((ch // 2, cw // 2), dims=(-2, -1))
+            sources = self.prepare_pair(a, b)
+            details = (self.dino_proessor_A(sources[0]), self.dino_proessor_B(sources[1]))
+            tokens = None
+            if self.extractor is not None:
+                tokens = [self.extractor.get_intermediate_layers(x, n=1, norm=True, reshape=True)[0]
+                          for x in sources]
+                if control == "shuffle":
+                    # Keep IR and VIS aligned with each other but break location correspondence.
+                    rng = torch.Generator().manual_seed(0)
+                    order = torch.randperm(tokens[0].flatten(2).size(-1), generator=rng).to(a.device)
+                    tokens = [x.flatten(2).index_select(2, order).reshape_as(x) for x in tokens]
+        g, deltas, gain, *reference = self.gate(details, tokens, conflict, return_values=True)
+        if control == "identity":
+            g = torch.full_like(g, 0.5)
+        if control == "no_semantic_value":
+            deltas = (None, None)
+        if control == "no_conflict_value":
+            gain = None
+        x, y = details
+        fused = self.fuse((2*g*x).to(x.dtype), (2*(1-g)*y).to(y.dtype),
+                          deltas=deltas, head_gain=gain)[..., :h, :w]
+        g = g[..., :h, :w]
+        if correction is not None:
+            logits = reference[0][..., :h, :w] if reference else None
+            with torch.autocast(device_type=a.device.type, enabled=False):
+                parts = correction(a, b, fused, g, logits, scale=scale, control=intervention)
+            if return_parts:
+                return parts
+            fused = parts.fused
+        return (fused, g) if return_gate else fused
+
+    def forward(self, a, b, *, stage="full", scale=1.):
+        if stage == "contrast":
+            return self.predict(a, b, return_parts=True, scale=scale)
+        if stage == "predict":
+            return self.predict(a, b)
         if stage == "fusion":
             return self.fuse(a, b)
         if stage == "layer_mix_fusion":
@@ -534,7 +711,8 @@ class DinoFusion(nn.Module):
         rec = (self.recA(x)[:, :, :h, :w], self.recB(y)[:, :, :h, :w])
         if stage == "reconstruction":
             return rec
-        return (self.fuse(x, y)[:, :, :h, :w], *rec)
+        fused = self.predict(a, b) if hasattr(self, "gate") else self.fuse(x, y)[..., :h, :w]
+        return (fused, *rec)
 
 
 if __name__ == '__main__':

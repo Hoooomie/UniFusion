@@ -18,6 +18,7 @@ import numpy as np
 from PIL import Image
 import torch
 from paired_inputs import paired_test_paths
+from polarity_plan import TRAIN as POLARITY
 from torch import distributed as dist
 from torch.nn.parallel import DistributedDataParallel
 from torch.utils.data import DataLoader, DistributedSampler, Subset
@@ -27,6 +28,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "Metric"))
 from data.select_dataset import define_Dataset
+import gate_experiment as gates
+from gate_routes import MODES, ROUTES, VALUE_RUNS, experiment_for, route_signature
 from models.loss_vif import fusion_loss_vif_rec
 from models.network_dinov3 import DinoFusion, Reconstruction
 from models.network_dinov3_joint import DinoJointFusion, load_dino_backbone
@@ -209,7 +212,16 @@ def train(args, device, rank, world):
     init_checkpoint = args.init_checkpoint
     model = build_model(args.variant, args.seed, initialize=init_checkpoint is None,
                         rec_depth=args.rec_depth, backbone=args.backbone)
-    if init_checkpoint is not None:
+    experiment = args.experiment
+    cell = POLARITY.get(experiment)
+    tuning = experiment is not None and (experiment.startswith(("A", "B")) or cell is not None)
+    if experiment:
+        gates.configure(model, experiment, args.seed, BACKBONE_WEIGHTS["vits16"],
+                        parent=init_checkpoint, training=True)
+        model.shared_init_sha256 = gates.common_hash(model)
+        initial_vit = gates.backbone_hash(model)
+        frozen = gates.frozen_hash(model) if tuning else None
+    elif init_checkpoint is not None:
         model.load_state_dict(torch.load(init_checkpoint, map_location="cpu", weights_only=True), strict=True)
         model.shared_init_sha256 = hashlib.sha256(init_checkpoint.read_bytes()).hexdigest()
     if args.no_input_skip:
@@ -221,8 +233,9 @@ def train(args, device, rank, world):
         if isinstance(module, Reconstruction):
             module.checkpoint_activations = args.checkpoint_reconstruction
     model.train()
-    model.extractor.eval()
-    bilevel = args.optimization == "bilevel"
+    if model.extractor is not None:
+        model.extractor.eval()
+    bilevel = args.optimization == "bilevel" and not tuning
     wrapped = DistributedDataParallel(model, device_ids=[device.index], gradient_as_bucket_view=True,
                                       find_unused_parameters=bilevel)
     named = {name: param for name, param in model.named_parameters() if param.requires_grad}
@@ -238,6 +251,12 @@ def train(args, device, rank, world):
             "outer": torch.optim.Adam(outer_groups, lr=args.outer_lr, fused=True),
         }
         ema_parameters = outer
+    elif tuning:
+        groups = [{"params": [p for k, p in named.items() if not k.startswith("gate.")], "lr": args.outer_lr}]
+        if hasattr(model, "gate"):
+            groups.append({"params": list(model.gate.parameters()), "lr": args.gate_lr})
+        optimizers = {"joint": torch.optim.Adam(groups, fused=True)}
+        ema_parameters = named
     else:
         optimizers = {"joint": torch.optim.Adam(named.values(), lr=2e-4, fused=True)}
         ema_parameters = named
@@ -260,6 +279,19 @@ def train(args, device, rank, world):
     latest = args.output / "latest.pt"
     signature = dict(variant=args.variant, steps=args.steps, world=world, batch=args.batch,
                      workers=args.workers, seed=args.seed, amp=args.amp)
+    if experiment:
+        signature.update(experiment=experiment, vit_sha256=initial_vit, shared_sha256=model.shared_init_sha256,
+                         frozen_sha256=frozen, gate_lr=args.gate_lr if hasattr(model, "gate") else None,
+                         training="gate_tuning" if tuning else "bilevel", loss="fusion_terms_v1",
+                         random_vit_seed=10000+args.seed if experiment in ("E3", "A0R", "A1R") else None,
+                         outer_lr=args.outer_lr, lr_final_multiplier=args.lr_final_multiplier)
+    architecture = cell.architecture if cell else experiment
+    if cell:
+        signature.update(polarity=cell.protocol(), loss="fusion_terms_v1+" + cell.loss)
+    if architecture in VALUE_RUNS:
+        signature["routes"] = route_signature(architecture)
+    if architecture in gates.CONFLICT_RUNS or (architecture in VALUE_RUNS and ROUTES[architecture][1] != "off"):
+        signature["conflict_map"] = gates.CONFLICT_OPTIONS
     if args.task != "vif":
         signature["task"] = args.task
     if args.backbone != "vits16":
@@ -275,7 +307,8 @@ def train(args, device, rank, world):
     if args.split_manifest is not None:
         signature["split_manifest_sha256"] = hashlib.sha256(args.split_manifest.read_bytes()).hexdigest()
     if init_checkpoint is not None:
-        signature.update(init_checkpoint_sha256=model.shared_init_sha256, outer_lr=args.outer_lr,
+        signature.update(init_checkpoint_sha256=hashlib.sha256(init_checkpoint.read_bytes()).hexdigest(),
+                         outer_lr=args.outer_lr,
                          lr_final_multiplier=args.lr_final_multiplier, layer_mix=args.layer_mix,
                          snapshot_steps=args.snapshot_steps)
         if args.layer_mix:
@@ -301,7 +334,13 @@ def train(args, device, rank, world):
     if rank == 0:
         print(f"PROTOCOL {signature} Shared initialization {model.shared_init_sha256}", flush=True)
         (args.output / "protocol.json").write_text(json.dumps(signature, indent=2) + "\n")
-    if previous >= args.steps:
+    def verify_frozen():
+        if experiment and (gates.backbone_hash(model) != initial_vit or
+                           (tuning and gates.frozen_hash(model) != frozen)):
+            raise RuntimeError("Frozen weights or BN buffers changed")
+
+    verify_frozen()
+    if previous >= (args.stop_after or args.steps):
         print(f"Training already complete at step {previous}.", flush=True)
         return
 
@@ -323,7 +362,7 @@ def train(args, device, rank, world):
             os.link(latest, final)
 
     start = perf_counter()
-    loss_window = torch.zeros(7 if reward is not None else 5, device=device)
+    loss_window = torch.zeros(10 if cell else 7 if reward is not None else 5, device=device)
     updates = 0
     step = previous
     epoch, skip = divmod(previous, len(loader))
@@ -337,7 +376,16 @@ def train(args, device, rank, world):
                 continue
             step += 1
             a, b = (pair[key].to(device, non_blocking=True) for key in ("A", "B"))
-            if bilevel:
+            if experiment and step in (1, 20, 200, args.steps):
+                fingerprint = gates.digest([("ir", pair["A"]), ("vis", pair["B"])])
+                print(f"BATCH {rank} {step} {fingerprint}", flush=True)
+                if cell or args.verify_resume:
+                    (args.output / f"batch-{rank}-{step}.sha256").write_text(fingerprint + "\n")
+            if tuning:
+                losses = gates.tune_step(model, wrapped, optimizers["joint"], loss_fn, a, b,
+                                         args.amp, check=step in (2, 20), cell=cell, step=step,
+                                         measure=step in (1, 10, 20, args.steps) or step % 100 == 0)
+            elif bilevel:
                 losses = bilevel_step(model, wrapped, optimizers, loss_fn, a, b, args.amp,
                                       check_gradients=step == 1 and (args.layer_mix or reward is not None),
                                       reward=reward, reward_weight=args.reward_weight)
@@ -355,7 +403,7 @@ def train(args, device, rank, world):
                 torch._foreach_lerp_(list(ema.values()), list(ema_parameters.values()), 0.001)
             loss_window += torch.stack([value.detach() for value in losses])
             updates += 1
-            if step == previous + 1 or step % 100 == 0 or step == args.steps or step in args.snapshot_steps:
+            if step == previous + 1 or step % 100 == 0 or step == args.steps or step in args.snapshot_steps or step == args.stop_after:
                 check_disk()
                 dist.all_reduce(loss_window)
                 mean = (loss_window / (world * updates)).tolist()
@@ -374,23 +422,52 @@ def train(args, device, rank, world):
                     shared_init_sha256=model.shared_init_sha256,
                 )
                 if rank == 0:
+                    if args.verify_resume:
+                        stats["resumed_from"] = previous
+                    if cell:
+                        stats.update(contrast=mean[5], valid_edge_fraction=mean[6],
+                                     output_grad_norm_ratio=mean[7] / mean[8] if mean[8] else None,
+                                     residual_mae=mean[9], resumed_from=previous)
                     if reward is not None:
                         stats.update(reward_score=mean[5], weighted_reward_loss=mean[6])
-                    if init_checkpoint is not None:
+                    if experiment:
+                        stats["eta_seconds"] = (args.steps-step)*args.batch/stats["samples_per_second"]
+                        if step == args.steps:
+                            verify_frozen()
+                            stats["frozen_verified"] = True
+                    if init_checkpoint is not None and not tuning:
                         stats["layer_mix_ratios"] = model.layer_mix_ratios()
                         stats["inner_lr"] = schedules["inner"].get_last_lr()[0]
                         if args.layer_mix:
                             stats["layer_mix_lr"] = schedules["outer"].get_last_lr()[1]
                     print("TRAIN " + json.dumps(stats), flush=True)
-                    if step in args.snapshot_steps:
+                    if step in args.snapshot_steps or (experiment and step == args.steps):
                         snapshot = args.output / f"{step}_G.pth"
                         temporary = snapshot.with_suffix(".partial")
                         torch.save(model.state_dict(), temporary)
                         temporary.replace(snapshot)
-                    if step % args.save_every == 0 or step == args.steps:
+                        if (cell or experiment in VALUE_RUNS or args.verify_resume) and step == args.steps == 20:
+                            # Do not mark the smoke run complete until a standalone
+                            # G reproduces the live network on an unaligned crop.
+                            opts = argparse.Namespace(**{**vars(args), "checkpoint": snapshot})
+                            restored = load_evaluation_model(opts, 0).eval().to(device)
+                            if gates.digest(restored.state_dict().items()) != gates.digest(model.state_dict().items()):
+                                raise RuntimeError("Standalone value-route weights differ from the trained model")
+                            crop = (a[:1, :, :-1, :-3], b[:1, :, :-1, :-3])
+                            torch.testing.assert_close(restored.predict(*crop), model.eval().predict(*crop),
+                                                       rtol=0, atol=1e-5)
+                            stats["reload_verified"] = True
+                            print(f"RELOAD {experiment} standalone G verified", flush=True)
+                            del restored
+                    if step % args.save_every == 0 or step in (args.steps, args.stop_after):
                         save(step, stats)
+                        if cell or args.verify_resume:
+                            (args.output / f"step-{step}.json").write_text(json.dumps(stats, allow_nan=False) + "\n")
                 loss_window.zero_()
                 updates = 0
+            if step == args.stop_after:
+                dist.barrier()
+                return
             if step == args.steps:
                 break
         epoch += 1
@@ -412,13 +489,15 @@ def load_evaluation_model(args, rank):
         weights = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
         model = build_model(args.variant, args.seed, initialize=False, rec_depth=args.rec_depth,
                             backbone=getattr(args, "backbone", "vits16"))
+        if getattr(args, "experiment", None):
+            gates.configure(model, args.experiment, args.seed, None)
         if "layer_mix_logits" in weights:
             model.enable_layer_mix()
         has_skip = "dino_proessor_A.input_skip_conv.conv.weight" in weights
-        if args.no_input_skip and not has_skip:
+        if getattr(args, "no_input_skip", False) and not has_skip:
             model.remove_input_skip()
         model.load_state_dict(weights, strict=True)
-        if args.no_input_skip and has_skip:
+        if getattr(args, "no_input_skip", False) and has_skip:
             model.remove_input_skip()
         return model
     state = torch.load(args.output / "final.pt", map_location="cpu", weights_only=True)
@@ -432,6 +511,10 @@ def load_evaluation_model(args, rank):
     model = build_model(args.variant, args.seed, initialize=False,
                         rec_depth=state["protocol"].get("rec_depth", 2),
                         backbone=state["protocol"].get("backbone", "vits16"))
+    if state["protocol"].get("experiment") != getattr(args, "experiment", None):
+        raise ValueError("Experiment differs from checkpoint")
+    if getattr(args, "experiment", None):
+        gates.configure(model, args.experiment, args.seed, None)
     if "layer_mix_logits" in state["model"]:
         model.enable_layer_mix()
     if state["protocol"].get("no_input_skip"):
@@ -446,11 +529,26 @@ def load_evaluation_model(args, rank):
     return model
 
 
-@torch.inference_mode()
-def evaluate(args, device, rank, world):
-    from Metric_torch import CC_function, EN_function, Qabf_function, Qy_function, SCD_function, VIF_function
+def vif_score(tensors, experiment):
+    from Metric_torch import VIF_function
+    if not experiment:
+        return float(VIF_function(*tensors))
+    # Local variances are differences of large terms. H100 TF32 convolutions
+    # inflate the reference VIF by ~0.08; scope IEEE mode to this metric only.
+    original = torch.backends.cudnn.conv.fp32_precision
+    try:
+        torch.backends.cudnn.conv.fp32_precision = "ieee"
+        return float(VIF_function(*tensors))
+    finally:
+        torch.backends.cudnn.conv.fp32_precision = original
 
-    model = load_evaluation_model(args, rank)
+
+@torch.inference_mode()
+def evaluate(args, device, rank, world, *, model=None, observe=None):
+    from Metric_torch import CC_function, EN_function, Qabf_function, Qy_function, SCD_function
+
+    if model is None:
+        model = load_evaluation_model(args, rank)
     model.eval().to(device)
     if args.test_data is None:
         test_set = dataset("test", split_manifest=args.split_manifest, task=args.task)
@@ -472,7 +570,7 @@ def evaluate(args, device, rank, world):
         torch.cuda.synchronize(device)
         tick = perf_counter()
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=args.amp):
-            fused = model.fuse(*model.encode(a, b))[..., :a.shape[-2], :a.shape[-1]]
+            fused = gates.predict(model, a, b)
         torch.cuda.synchronize(device)
         inference_seconds = perf_counter() - tick
         if not fused.isfinite().all():
@@ -491,12 +589,14 @@ def evaluate(args, device, rank, world):
             else:
                 b_gray = np.asarray(source_b.convert("L"))
         picture.save(image_dir / (name + ".png"))
+        if observe is not None:
+            observe(name, a, b, picture)
         out = np.asarray(gray_picture)
         tensors = [torch.tensor(pixels, device=device, dtype=torch.float32) for pixels in (a_gray, b_gray, out)]
         with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
             scores = dict(
                 MI=float(mutual_information(a_gray, out) + mutual_information(b_gray, out)),
-                VIF=float(VIF_function(*tensors)),
+                VIF=vif_score(tensors, getattr(args, "experiment", None)),
                 Qabf=float(Qabf_function(*(x.astype(np.float64) for x in (a_gray, b_gray, out)))),
                 Qy=float(Qy_function(*tensors)),
             )
@@ -524,6 +624,12 @@ def evaluate(args, device, rank, world):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("train", "test"))
+    parser.add_argument("--experiment", choices=gates.NAMES)
+    parser.add_argument("--semantic-route", choices=MODES)
+    parser.add_argument("--conflict-route", choices=MODES)
+    parser.add_argument("--stop-after", type=int, help="Save and stop early without changing the LR schedule")
+    parser.add_argument("--verify-resume", action="store_true", help="Verify standalone G and record resume evidence")
+    parser.add_argument("--gate-lr", type=float, default=2e-4)
     parser.add_argument("--task", choices=("vif", "pet-mri"), default="vif")
     parser.add_argument("--variant", choices=("original", "joint"), required=True)
     parser.add_argument("--backbone", choices=tuple(BACKBONE_WEIGHTS), default="vits16")
@@ -554,6 +660,30 @@ def main():
     parser.add_argument("--save-every", type=int, default=500, choices=(100, 500, 1000))
     parser.add_argument("--amp", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
+    if args.semantic_route or args.conflict_route:
+        if not (args.semantic_route and args.conflict_route):
+            parser.error("Pass --semantic-route and --conflict-route together")
+        selected = experiment_for(args.semantic_route, args.conflict_route)
+        if args.experiment and args.experiment != selected:
+            parser.error(f"Selected routes require --experiment {selected}")
+        args.experiment = selected
+    if args.stop_after is not None and not (args.mode == "train" and 0 < args.stop_after < args.steps):
+        parser.error("--stop-after must precede the final training step")
+    if args.experiment:
+        if (args.variant != "original" or args.backbone != "vits16" or args.task != "vif" or
+                args.layer_mix or args.no_input_skip or args.reward_checkpoint or args.rec_depth != 4):
+            parser.error("Gate experiments require unmodified original ViT-S VIF with --rec-depth 4")
+        if args.mode == "train":
+            tuning = args.experiment.startswith(("A", "B"))
+            tuning = tuning or args.experiment in POLARITY
+            if args.optimization != "bilevel" or tuning != bool(args.init_checkpoint):
+                parser.error("Use --optimization bilevel and supply --init-checkpoint only for tuning runs")
+            if tuning:
+                if not math.isfinite(args.gate_lr) or args.gate_lr <= 0:
+                    parser.error("Gate learning rate must be finite and positive")
+                args.outer_lr, args.lr_final_multiplier = 2e-5, 1.
+                if args.steps >= 500:
+                    args.snapshot_steps = sorted(set(args.snapshot_steps + [500]))
     if args.no_input_skip and (args.variant != "original" or
                               (args.mode == "test" and args.checkpoint is None)):
         parser.error("--no-input-skip requires the original variant and, in test mode, --checkpoint.")

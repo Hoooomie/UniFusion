@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UniFusion · 反差与极性</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f2;color:#202d34;font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1240px;padding:28px 3vw 68px;margin:auto}h1{font-size:clamp(25px,4vw,44px);margin:6px 0 12px;letter-spacing:-.03em}
+h2{font-size:20px;margin:4px 0 14px}small,p{color:#576870}p{margin:4px 0 12px}
+nav,.tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center}nav{margin-bottom:16px}a{color:#126665}
+section{margin-top:18px;padding:20px;background:white;border:1px solid #dae1df;border-radius:14px}
+label{display:grid;gap:3px;color:#536365;font-size:13px}select,button{padding:7px 10px;background:#fff;color:#16343e;border:1px solid #bbcaca;border-radius:6px;font:inherit;max-width:100%;cursor:pointer}
+button:hover,select:hover{border-color:#155f62}button.picked{outline:3px solid #0d6662;outline-offset:-3px;font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:20px}
+.scroll{overflow:auto}table{border-collapse:separate;border-spacing:3px;width:100%;font-size:14px;white-space:nowrap}
+th,td{padding:4px;text-align:right}th:first-child,td:first-child{text-align:left}
+td button{border:0;width:100%;font-size:13px}caption{text-align:left;font-weight:700;margin:14px 0 2px}
+.bar{min-width:160px;position:relative;height:25px;background:linear-gradient(90deg,#f5f7f6 49.7%,#819495 50%,#f5f7f6 50.3%)}
+.bar i,.bar b{position:absolute;top:11px;height:3px;background:#117975}.bar b{top:8px;width:9px;height:9px;border-radius:50%;margin-left:-4px}
+.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr));gap:12px}
+figure{margin:0}figure img{display:block;width:100%;background:#202935;border-radius:6px}figcaption{margin:8px 0 4px}
+#checks span{display:inline-block;background:#e5f4ec;color:#185344;padding:5px 10px;margin:3px;border-radius:5px}
+#checks .fail{background:#fff1e6;color:#863524}#status{margin:15px 0 3px;font-weight:600}#legend{margin:12px 0}
+</style>
+<main>
+<small id="strap"></small>
+<h1>局部反差如何保留</h1>
+<nav><a href="summary.csv">全部指标</a><a href="paired.csv">配对差值</a><a id="effectLink" href="interaction.csv">交互项</a><a href="screening.csv">工程标准</a><a href="cost.csv">推理成本</a><a href="paper-proxy.csv">论文与代理集</a></nav>
+<section>
+<h2>消融矩阵</h2>
+<div class="tools"><label>数据集<select id="subset"></select></label><label>指标<select id="metric"></select></label><label>查看配置或推理干预<select id="name"></select></label></div>
+<p id="legend"></p>
+<div class="grid" id="matrix"></div>
+<div id="baselines"></div>
+<div id="status"></div>
+<div id="checks"></div>
+</section>
+<section>
+<h2>配对差值和 95% 置信区间</h2>
+<p>当前配置减去对照配置。中线为零，区间由 5,000 次按图配对重采样给出。T&amp;R 代理集中的重复图像共同抽样。</p>
+<div class="scroll" id="pairs"></div>
+<details><summary>符号与损失的交互项</summary>
+<p>每行比较两种损失下的 Sign − Pos 差值，保留指标原始方向。</p>
+<div class="scroll" id="effects"></div></details>
+</section>
+<section>
+<h2>M3FD 同场景对照</h2>
+<div class="tools"><label>图像编号<select id="scene"></select></label><label>对照模型<select id="reference"></select></label></div>
+<p>可点击图片查看原尺寸。方向图按邻接冲突边多数表决，橙色为红外，蓝色为可见光，深灰为无冲突。</p>
+<div class="photos" id="pictures"></div>
+</section>
+</main>
+<script>
+const D={{DATA}};
+const $=id=>document.getElementById(id), val=id=>$(id).value;
+const fmt=x=>x==null?'—':x.toFixed(5), signed=x=>(x>0?'+':'')+fmt(x);
+function options(id,keys,init){
+  $(id).replaceChildren(...keys.map(k=>new Option(k,k)));
+  if(keys.includes(init))$(id).value=init;
+}
+function photos(){
+ const name=val('name'),ref=val('reference'),id=val('scene')+'.png';
+ const pic=(label,src)=>'<figure><figcaption>'+label+'</figcaption><a target="_blank" href="'+src+'"><img alt="'+label+'" src="'+src+'"></a></figure>';
+ const img=(n,k='fused')=>D.eval+'/'+n+'/M3FD/'+k+'/'+id;
+ $('pictures').innerHTML=pic('IR',D.source+'/ir/'+id)+pic('VIS',D.source+'/vi/'+id)+pic(ref,img(ref))+pic(name,img(name))
+ +(D.bases.includes(name)?pic('修正前 F₀',img(name,'base')):'')+(D.directions.includes(name)?pic('参考方向',img(name,'direction')):'');
+}
+function bars(id,rows){
+ if(!rows.length){$(id).textContent='此项没有匹配的对照。';return}
+ const range=Math.max(1e-10,...rows.flatMap(r=>[Math.abs(r.low),Math.abs(r.high),Math.abs(r.delta)]));
+ const pos=x=>50+47*x/range;
+ $(id).innerHTML='<table><tr><th>对照</th><th>差值</th><th>区间</th><th>95% CI</th><th>有效抽样</th></tr>'+rows.map(r=>
+ '<tr><td>'+r.label+'</td><td>'+signed(r.delta)+'</td><td><div class="bar"><i style="left:'+pos(r.low)+'%;width:'+(pos(r.high)-pos(r.low))+'%"></i><b style="left:'+pos(r.delta)+'%"></b></div></td><td>['+signed(r.low)+', '+signed(r.high)+']</td><td>'+r.draws+'</td></tr>').join('')+'</table>';
+}
+function update(){
+ const s=val('subset'),m=val('metric'),n=val('name'),v=D.values[s][m];
+ const included=Object.keys(D.cells).filter(k=>v[k]!=null).map(k=>v[k]);
+ const lo=Math.min(...included),hi=Math.max(...included);
+ const cell=k=>{
+  if(!k)return '—';
+  const t=v[k]==null||hi===lo?0:Math.max(0,Math.min(1,(v[k]-lo)/(hi-lo)));
+  return '<button data-key="'+k+'" class="'+(n===k?'picked':'')+'" style="background:hsl(169 40% '+(96-34*t)+'%)" title="'+k+'">'+fmt(v[k])+'</button>';
+ };
+ $('legend').textContent='颜色越深，当前指标数值越大。破折号表示未安排或不适用。D 越低越好。各项独立比较，不计算总分。';
+ $('matrix').innerHTML=['A11','B12'].map(arch=>{
+  const keys=Object.keys(D.cells).filter(k=>D.cells[k][0]===arch);
+  const labels=['Base','Mix','Pick · VIS','Pick · Auto','Pos · VIS','Pos · Auto','Sign · VIS','Sign · Auto'];
+  const losses=['L0','Lall','Lconf','Ldir'];
+  return '<div class="scroll"><table><caption>'+arch+'</caption><tr><th>结构</th>'+losses.map(l=>'<th>'+l+'</th>').join('')+'</tr>'+
+  labels.filter(l=>keys.some(k=>D.cells[k][1]===l)).map(l=>'<tr><th>'+l+'</th>'+losses.map(loss=>'<td>'+cell(keys.find(k=>D.cells[k][1]===l&&D.cells[k][2]===loss))+'</td>').join('')+'</tr>').join('')+'</table></div>';
+ }).join('');
+ $('baselines').innerHTML='<div class="tools">'+['Aref','E0ft','Sharpen','Stronger'].filter(k=>D.names.includes(k)).map(k=>'<label>'+k+cell(k)+'</label>').join('')+'</div>';
+ document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{$('name').value=b.dataset.key;update()});
+ const p=D.profile.find(r=>r.name===n);
+ $('status').textContent=n+' · '+s+' · '+m+'  '+fmt(v[n])+(p?'   /   延迟中位数 '+p.median_ms.toFixed(1)+' ms · 显存峰值 '+Math.round(p.peak_mib)+' MiB':'');
+ const checks=D.checks.filter(r=>r.left===n&&r.subset==='M3FD300');
+ $('checks').innerHTML=checks.length?'M3FD300 相对 Aref '+checks.map(r=>'<span class="'+(r.passed?'':'fail')+'">'+r.metric+' '+signed(r.delta)+' '+(r.passed?'通过':'未通过')+'</span>').join(''):'';
+ const match=r=>r.subset===s&&r.metric===m;
+ const pairs=D.paired.filter(r=>match(r)&&r.left===n).map(r=>({...r,label:r.right}));
+ D.paired.filter(r=>match(r)&&r.right===n&&!pairs.some(q=>q.label===r.left)).forEach(r=>pairs.push({...r,label:r.left,delta:-r.delta,low:-r.high,high:-r.low}));
+ bars('pairs',pairs);
+ bars('effects',D.effects.filter(match).map(r=>({...r,label:r.left.replace('Sign-','')+' − '+r.base_left.split('-').pop()})));
+ photos();
+}
+function metrics(){
+ const s=val('subset'),m=val('metric');
+ options('metric',Object.keys(D.values[s]),m||(s==='M3FD300'?'opp_D':'Qabf'));update();
+}
+$('strap').textContent='UNIFUSION   /   第二轮   /   SEED '+D.seed;
+$('effectLink').hidden=!D.effects.length;
+options('name',D.names,'A11-Sign-Auto-Ldir');options('reference',D.names,'A11');
+options('scene',D.ids,'01301');options('subset',Object.keys(D.values),'M3FD300');
+$('subset').onchange=metrics;$('name').onchange=$('metric').onchange=update;
+$('scene').onchange=$('reference').onchange=photos;metrics();
+</script>
+</html>

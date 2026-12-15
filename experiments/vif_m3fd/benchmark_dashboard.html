@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniFusion · 语义与冲突消融</title>
+<style>
+*{box-sizing:border-box}
+body{font:15px/1.6 system-ui,sans-serif;color:#192f40;margin:0;background:#f3f6f7;font-variant-numeric:tabular-nums}
+main{max-width:1150px;margin:auto;padding:2rem 1.1rem}h1{font-size:1.85rem;line-height:1.25;margin:9px 0}
+h2{font-size:1.1rem;margin:0 0 .6rem}p{margin:.5rem 0}a,header b{color:#006859}a{margin-right:1rem;text-underline-offset:3px}
+section{border:1px solid #d7e2e5;background:#fff;padding:1.2rem;border-radius:14px;margin:1rem 0}
+nav,.columns{display:flex;flex-wrap:wrap;gap:.9rem;align-items:start}nav{align-items:end}
+label{display:grid;gap:.25rem;color:#456070;font-weight:600;flex:1}label:first-child{flex:2}
+select{border:1px solid #abc1c8;background:white;color:#193341;border-radius:7px;font:inherit;padding:.58rem;min-width:116px}
+.columns section{flex:1 1 415px;min-width:0;margin:0}.hint,footer{font-size:.9rem;color:#506977}
+#note{border-left:3px solid #008570;padding-left:.75rem;margin:1rem 0 0}
+table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}th,td{padding:.52rem .45rem;border-bottom:1px solid #e0e9ea}
+th{font-size:.89rem;color:#435966}th:first-child,td:first-child{text-align:left}
+tr.chosen{background:#d9f2eb}tr.reference{background:#fdf0d8}.scroll{overflow:auto}
+#map{border-spacing:4px;border-collapse:separate;text-align:center}
+#map td,#map th{text-align:center;border:0;border-radius:5px;padding:.5rem .2rem}
+#map td{cursor:pointer}#map td:focus,#map td:hover{outline:2px solid #0c3b59}
+#map small{display:block;font-weight:600}#map .selected{outline:2px solid #133951;outline-offset:1px}
+.up{color:#036859;font-weight:600}.down{color:#984611;font-weight:600}
+@media(max-width:580px){main{padding:.75rem}section{padding:.8rem}table{font-size:.8rem}h1{font-size:1.5rem}#map td{font-size:.75rem}}
+</style>
+<main>
+<header>
+<b>UniFusion　/　Seed 0　/　16 组消融</b>
+<h1>语义与冲突如何影响跨任务融合</h1>
+<p>用 M3FD 固定权重跨任务推理。选取两个配置，查看同一批图像上的差值。E0-old 是本地 4:1 基线，PET-4to1 是医学专用模型。</p>
+</header>
+<section>
+<nav>
+<label>数据集<select id="dataset"></select></label>
+<label>当前配置<select id="left"></select></label>
+<label>对照配置<select id="right"></select></label>
+<label>热力图指标<select id="metric"></select></label>
+</nav>
+<p id="note"></p>
+</section>
+<div class="columns">
+<section><h2 id="comparison"></h2>
+<div class="scroll"><table id="change"></table></div>
+<p class="hint">区间表示 5,000 次配对重采样的 95% 分位范围。绿色和橙色表示区间在更优或更差的一侧。横线表示没有该比较的区间。区间只反映当前种子下的图像抽样差异。</p>
+</section>
+<section>
+<h2>语义按行，冲突按列</h2>
+<div class="scroll"><table id="map"></table></div>
+<p class="hint">G 只走门控，X 只进入交叉注意力的 V，GX 两处均启用。深色代表本图内更优的数值。点击单元格可更换当前配置。</p>
+</section>
+</div>
+<section><h2>全部配置与外部参照</h2>
+<div class="scroll"><table id="scores"></table></div>
+<p class="hint">高亮行分别为当前配置和对照配置。论文只提供部分数值。不同数据集的绝对分数不做合并。</p>
+</section>
+<footer>
+<a href="README.md">评测口径</a><a href="distributions.png">指标分布</a><a href="summary.csv">跨任务均值</a><a href="paired.csv">配对差值</a>
+<a href="../../msrs/value-grid-s0/README.md">MSRS</a><a href="../../m3fd/value-grid-s0/index.html">M3FD</a><a href="../../roadscene/value-grid-s0/index.html">T&amp;R 和 RoadScene</a>
+<a href="https://arxiv.org/html/2603.14214v1#S4.T1">论文</a>
+</footer>
+</main>
+<script>
+"use strict";
+const {grid,sets}={{DATA}};
+const el=id=>document.getElementById(id);
+const value=id=>el(id).value;
+const fmt=v=>v==null?"—":v.toFixed(5);
+const signed=v=>(v>0?"+":"")+fmt(v);
+const names={person_IoU:"行人 IoU",car_IoU:"汽车 IoU",D:"反向缺口"};
+const label=k=>(names[k]||k)+(k==="D"?" ↓":" ↑");
+function select(id,items,fallback){
+ const old=value(id);
+ el(id).innerHTML=items.map(k=>'<option value="'+k+'">'+(names[k]||k)+'</option>').join("");
+ el(id).value=items.includes(old)?old:fallback;
+}
+function row(items,style="",tag="td"){
+ return '<tr class="'+style+'">'+items.map(v=>'<'+tag+'>'+v+'</'+tag+'>').join("")+'</tr>';
+}
+function render(){
+ const sheet=sets[value("dataset")],rows=sheet.rows,keys=Object.keys(rows.B12);
+ const left=value("left"),right=value("right"),metric=value("metric");
+ el("note").textContent=sheet.note;
+ el("comparison").textContent=left+" − "+right;
+ let table=row(["指标","当前值","差值","95% 区间"],"","th");
+ for(const k of keys){
+   const v=rows[left][k],d=v-rows[right][k];
+   const bounds=sheet.intervals[left+"/"+right]?.[k];
+   const rev=sheet.intervals[right+"/"+left]?.[k];
+   const range=left===right?[0,0]:bounds||(rev&&[-rev[1],-rev[0]]);
+   const sign=range?(range[0]>0?1:range[1]<0?-1:0)*(k==="D"?-1:1):0;
+   const change='<span class="'+(sign>0?"up":sign<0?"down":"")+'">'+signed(d)+'</span>';
+   table+=row([label(k),fmt(v),change,range?range.map(signed).join(" 至 "):"—"]);
+ }
+ el("change").innerHTML=table;
+ const modes=["关","G","X","GX"],vals=grid.flat().map(n=>rows[n][metric]);
+ const lo=Math.min(...vals),hi=Math.max(...vals);
+ let map=row([label(metric),...modes],"","th");
+ grid.forEach((line,i)=>{
+   map+='<tr><th>'+modes[i]+'</th>';
+   for(const n of line){
+     const v=rows[n][metric],rank=hi===lo ? 0.5 : (metric==="D"?hi-v:v-lo)/(hi-lo);
+     const light=95-70*rank;
+     map+='<td role="button" tabindex="0" data-run="'+n+'" class="'+(n===left?'selected':'')+'" style="background:hsl(170,49%,'+light+'%);color:'+(light<43?'white':'#112d36')+'"><small>'+n+'</small>'+fmt(v)+'</td>';
+   }
+   map+='</tr>';
+ });
+ el("map").innerHTML=map;
+ let full=row(["配置",...keys.map(label)],"","th");
+ if(sheet.paper&&Object.keys(sheet.paper).length)full+=row(["论文"+sheet.reference,...keys.map(k=>fmt(sheet.paper[k]))]);
+ for(const n of Object.keys(rows))full+=row([n,...keys.map(k=>fmt(rows[n][k]))],n===left?"chosen":n===right?"reference":"");
+ el("scores").innerHTML=full;
+}
+function switchSet(){
+ const rows=sets[value("dataset")].rows;
+ select("left",Object.keys(rows),"B12");
+ select("right",Object.keys(rows),"A11");
+ select("metric",Object.keys(rows.B12),"MI");
+ render();
+}
+select("dataset",Object.keys(sets),Object.keys(sets)[0]);
+el("dataset").onchange=switchSet;
+for(const id of ["left","right","metric"])el(id).onchange=render;
+function choose(e){
+ const cell=e.target.closest("[data-run]");
+ if(cell){el("left").value=cell.dataset.run;render();}
+}
+el("map").onclick=choose;
+el("map").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(e);}};
+switchSet();
+</script>
+</html>
