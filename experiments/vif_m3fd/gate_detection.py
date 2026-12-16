@@ -111,12 +111,18 @@ def ap_samples(index, tp, counts, weights):
     return result
 
 
-def detection_metrics(preds, sources, ids, weights):
-    classes = matched_by_class(preds, sources, ids)
+def average_precisions(classes, weights):
+    """Per-class arrays indexed by IoU threshold and image resample."""
     aps = {}
     for c, (index, tp, hit) in classes.items():
         counts = np.array([len(h) for h in hit])
         aps[c] = np.stack([ap_samples(index, ok, counts, weights) for ok in tp.T])
+    return aps
+
+
+def detection_metrics(preds, sources, ids, weights):
+    classes = matched_by_class(preds, sources, ids)
+    aps = average_precisions(classes, weights)
     result = {
         "person_AP50": aps["People"][0],
         "mAP50": np.nanmean([ap[0] for ap in aps.values()], axis=0),

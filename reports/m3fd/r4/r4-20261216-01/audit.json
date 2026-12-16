@@ -1,0 +1,33 @@
+{
+  "status": "passed",
+  "images": 8271,
+  "quality_values": 124065,
+  "replayed_images_pixel_exact": 5143,
+  "replayed_primary_max_abs_error": 0.0,
+  "recomputed_detection_tables": 18,
+  "recomputed_segmentation_tables": 9,
+  "tables": {
+    "fusion": 36,
+    "detection": 18,
+    "segmentation": 9,
+    "costs": 9,
+    "coverage": 63,
+    "by_seed": 258,
+    "paired": 960
+  },
+  "matched_historical_values": 131,
+  "max_abs_error": 4.884981308350689e-15,
+  "bootstrap_draws": 5000,
+  "operators": {
+    "E0": {
+      "aten.convolution": 1026841116672,
+      "aten.addmm": 261343936512,
+      "aten._scaled_dot_product_flash_attention": 349025734656,
+      "aten.bmm": 14495514624
+    },
+    "Aref": {
+      "aten.convolution": 790081044480,
+      "aten.bmm": 14495514624
+    }
+  }
+}

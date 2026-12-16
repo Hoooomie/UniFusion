@@ -15,7 +15,7 @@ python -m pip install -r experiments/vif_m3fd/requirements.txt
 
 ## 数据与划分
 
-[统一数据目录](../../data/README.md) · [模型入口](../../models/README.md) · [第三轮实验](R3.md)
+[统一数据目录](../../data/README.md) · [模型入口](../../models/README.md) · [第三轮实验](R3.md) · [第四轮三模型四库补测](R4.md)
 
 1. 从 [TarDAL 的官方数据入口](https://github.com/JinyuanLiu-CV/TarDAL#download) 下载 `M3FD_Fusion.zip`，保留原始压缩包。
 2. 运行数据准备脚本。它下载固定版本的 M3FD 镜像，从镜像中剔除 300 个官方测试 ID，并检查训练与测试内容哈希。
