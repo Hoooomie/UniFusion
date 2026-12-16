@@ -26,7 +26,7 @@ A11 只启用语义和冲突门控。B10 在此基础上把语义残差加到第
 
 ## 数据和可比性
 
-- TR79 取 [TarDAL](https://github.com/JinyuanLiu-CV/TarDAL) 的 [TNO 37 对](https://drive.google.com/uc?id=1WhXWQ7nnZViMUKDoyo_e4CXuNk7Jcspf) 和 [RoadScene 42 对](https://drive.google.com/uc?id=1X6dQHn_vJ41TZQtZCl-GLO_gcTrbj-Uq)，每对等权。仅总数与 [UniFusion 数据包记录](../../../compare.md) 相符，未取得作者 T&R 逐图清单和合并权重。与表 1 的差值仅供参考。TR76 去掉解码后双路均重复的 023、024、025，保留 012、013、014。另列 TNO37、Road42、Road39。
+- TR79 取 [TarDAL](https://github.com/JinyuanLiu-CV/TarDAL) 的 [TNO 37 对](https://drive.google.com/uc?id=1WhXWQ7nnZViMUKDoyo_e4CXuNk7Jcspf) 和 [RoadScene 42 对](https://drive.google.com/uc?id=1X6dQHn_vJ41TZQtZCl-GLO_gcTrbj-Uq)，每对等权。仅总数与 [UniFusion 数据包记录](../../../docs/compare.md) 相符，未取得作者 T&R 逐图清单和合并权重。与表 1 的差值仅供参考。TR76 去掉解码后双路均重复的 023、024、025，保留 012、013、014。另列 TNO37、Road42、Road39。
 - Road221 取 [RoadScene 原始发布版](https://github.com/hanna-xu/RoadScene/tree/ab71420f8fc96396eeb97eecf3694909b3feb656) 的 cropinfrared 和 crop_LR_visible。全部 ID 和尺寸与[历史清单](../roadscene-pairs.csv)一致，无法核对历史输入的字节哈希。按尺寸筛选后，要求双路 8 位灰度像素的平均绝对误差各小于 0.05，相关系数各至少 0.999。42 对各有唯一匹配，共涉及 39 个 ID。Road182 将这 39 个 ID 从完整版移除。两套主结果不合并。[重叠清单](overlap.csv)
 - 本地没有作者发布的 G 权重。Road221、Road182 以[历史评测](../README.md)的同 ID 逐图分数作参照。对同一份 4:1 权重，本轮与[历史值](../per-image/original_4to1.csv)之差依次为 −0.000190、−0.008127、−0.000043、+0.000004。跨环境 VIF 存在明显偏差，不能将差值全部归因于模型，也未据此给分数加常数。
 - 本轮使用 H100 和 PyTorch 2.9.0+cu128，BF16 自动混合精度推理，按量化后的 8 位图计算指标，VIF 卷积使用 IEEE FP32。5,100 张输出均核对了样本 ID、原图尺寸、RGB PNG 完整性及指标有限性。仅做推理，保留 M3FD 上训练的 seed 0 权重。[输入及 SHA-256](inputs.csv) · [数据包和权重摘要](protocol.json)

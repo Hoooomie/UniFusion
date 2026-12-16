@@ -3,12 +3,14 @@
 import sys
 from itertools import product
 
+from project import paths as assets
+
 from polarity_plan import FIXED, MATRIX, STEPS, TRAIN, interventions
 from run_external_grid import RUN as EXTERNAL
 from run_external_grid import atomic_json, digest
 from run_external_grid import schedule as evaluate
 from run_gate import HERE, checkpoint
-from run_msrs_grid import CACHE, WEIGHT_HASH
+from run_msrs_grid import WEIGHT_HASH
 from run_msrs_grid import RUN as MSRS
 from run_polarity import immutable, read_json, schedule, train_command
 
@@ -16,7 +18,7 @@ SIZES = {"M3FD": 300, "MSRS": 361, "external": 300}
 
 
 def verify_inputs():
-    if digest(CACHE / "lraspp.pth") != WEIGHT_HASH:
+    if digest(assets.LRASPP) != WEIGHT_HASH:
         raise ValueError("Unexpected segmentation model")
     for root, size in ((EXTERNAL, 300), (MSRS, 361)):
         inputs = read_json(root / "protocol.json")["inputs"]

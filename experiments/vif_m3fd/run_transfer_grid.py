@@ -14,17 +14,19 @@ import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 
+from project import paths as assets
+
 import numpy as np
 from PIL import Image
 from run_external_grid import MODELS, atomic_json, digest, schedule, validate
 from run_gate import HERE, OUT, ROOT, checkpoint
 
 RUN = ROOT / "runs/vif_m3fd/transfer-grid-s0"
-LEGACY = ROOT.parent / "UniFusion_legacy"
+LEGACY = assets.LEGACY
 PET = "PET-4to1"
 SPECIALIST = ROOT / "checkpoints/petmri249-xattn-bilevel-rec4-in8e-4-out2e-4-r4to1-10k-s0-G.pth"
 PET_SPLIT = ROOT / "experiments/pet_mri/splits/harvard-pet-mri-249-20-seed0.json"
-ARCHIVES = ROOT / ".experiment-tmp/transfer"
+ARCHIVES = assets.ARCHIVES
 HARVARD = "https://raw.githubusercontent.com/HaoZhang1018/Harvard-Medical-Image-Dataset/488798f7762b91542787f150a7b116b79d9bbb6c"
 MEDICAL = {
     "PET": (269, "ae1108327a6a006380cf89792bd6f19e06eec92818165f33d1859dd231fc31ec"),
@@ -65,6 +67,7 @@ def store_pair(subset, key, sources, split=""):
 
 
 def prepare(legacy, archives):
+    assets.prepare_inputs(RUN, assets.DATA / "benchmarks/transfer-grid-s0")
     for band in ("a", "b"):
         (RUN / "inputs" / band).mkdir(parents=True, exist_ok=True)
     records = []
@@ -88,7 +91,8 @@ def prepare(legacy, archives):
     test = set(parts["test"])
     archives.mkdir(parents=True, exist_ok=True)
     for kind, (count, sha) in MEDICAL.items():
-        path = archives / (kind.lower() + "-mri.zip")
+        filename = kind.lower() + "-mri.zip"
+        path = assets.archive(filename) if archives == ARCHIVES else archives / filename
         url = f"{HARVARD}/{kind}-MRI/{kind}-MRI.zip"
         sources[kind] = url
         if not path.exists():

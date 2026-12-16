@@ -720,9 +720,15 @@ if __name__ == '__main__':
     height = 512
     width = 512
 
-    repo_dir = r'/mnt/sdb/dusongcheng/data/code/dinov3/segdino-main/dinov3'
-    dino_ckpt = '/mnt/sdb/dusongcheng/data/code/dinov3/pth/dinov3_vits16_pretrain_lvd1689m-08c60483.pth'
-    dinov3_block = torch.hub.load(repo_dir, 'dinov3_vits16', source='local', weights=dino_ckpt).cuda()
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from models.backbones import load_dino_backbone
+    from utils.paths import DINO_WEIGHTS
+
+    dinov3_block = load_dino_backbone(DINO_WEIGHTS["vits16"]).cuda()
+
     # model = DinoFusion(upscale=2, img_size=(height, width), in_chans=3,
     #                window_size=window_size, img_range=1., depths=[6, 6, 6, 6],
     #                embed_dim=64, num_heads=[6, 6, 6, 6], mlp_ratio=2, upsampler='', extractor=dinov3_block).cuda()

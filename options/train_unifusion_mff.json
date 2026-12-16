@@ -12,7 +12,7 @@
     "n_channels": 3 // broadcast to "datasets", 1 for grayscale, 3 for color
     ,
     "path": {
-      "root": "Model/Multi_Focus_Fusion" // "denoising" | "superresolution" | "dejpeg"
+      "root": "runs/unifusion"
       ,
       "pretrained_netG": null // path of pretrained model. We fine-tune X3/X4 models from X2 model, so that `G_optimizer_lr` and `G_scheduler_milestones` can be halved to save time.
       ,
@@ -24,9 +24,9 @@
         ,
         "dataset_type": "mff" // "dncnn" | "dnpatch" | "fdncnn" | "ffdnet" | "sr" | "srmd" | "dpsr" | "plain" | "plainpatch" | "jpeg" |  "loe"
         ,
-        "dataroot_A": "Dataset/trainsets/MFIF/A_Y" // path of H training dataset. DIV2K (800 training images)
+        "dataroot_A": "data/MFIF/train/A_Y"
         ,
-        "dataroot_B": "Dataset/trainsets/MFIF/B_Y" // path of L training dataset
+        "dataroot_B": "data/MFIF/train/B_Y"
         ,
         "H_size": 128 // 128/192/256/512.
         ,
@@ -39,9 +39,9 @@
         ,
         "dataset_type": "mff" // "dncnn" | "dnpatch" | "fdncnn" | "ffdnet" | "sr" | "srmd" | "dpsr" | "plain" | "plainpatch" | "jpeg" |  "loe"
         ,
-        "dataroot_A": "Dataset/trainsets/MFIF/A_Y" // path of H testing dataset
+        "dataroot_A": "data/MFIF/test/A_Y"
         ,
-        "dataroot_B": "Dataset/trainsets/MFIF/B_Y" // path of L testing dataset
+        "dataroot_B": "data/MFIF/test/B_Y"
       }
     },
     "netG": {

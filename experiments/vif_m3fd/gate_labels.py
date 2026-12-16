@@ -6,13 +6,17 @@ import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter
-from pathlib import Path
 from urllib.request import Request, urlopen
 
-ROOT = Path(__file__).resolve().parents[2]
+if __package__:
+    from .project import paths as assets
+else:
+    from project import paths as assets
+
+ROOT = assets.ROOT
 URL = "https://drive.usercontent.google.com/download?id=1C8kkYkj1Xls6UtvJ4h6UajiPcvaQ7eeI&export=download&confirm=t"
 SIZE = 6117900029
-LABELS = ROOT / "data/M3FD/labels"
+LABELS = assets.M3FD / "labels"
 
 
 def fetch(out, start, end):

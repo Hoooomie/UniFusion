@@ -4,7 +4,7 @@
 
 - [PyTorch 实现](../../../experiments/vif_m3fd/conflict_map.py)及[复核脚本](../../../experiments/vif_m3fd/probe_conflict_map.py)
 - [逐窗分数](all-scores.csv)及[原始窗口表](../pedestrian-background-blending/all-pedestrian-flanks.csv)
-- [原实验计划](../../../实验计划.md)第 4.1 节定义了三通道基线。保留方向、增加 48 像素和下文的读图方式是本次探索。
+- [原实验计划](../../../docs/实验计划.md)第 4.1 节定义了三通道基线。保留方向、增加 48 像素和下文的读图方式是本次探索。
 
 ## 1　从局部反差得到冲突图
 

@@ -62,9 +62,9 @@ def define_Dataset(dataset_opt):
     # MEF Multi-exposure image Fusion
     # -----------------------------------------
     elif dataset_type in ['mef_GT', 'mff_GT']:
-        from data.dataset_mef import DatasetMEF as D
+        from .loaders.dataset_mef import DatasetMEF as D
     elif dataset_type in ['mef', 'vif', 'mff', 'nir', 'med']:
-        from data.dataset_wogt import Dataset as D
+        from .loaders.dataset_wogt import Dataset as D
 
     # -----------------------------------------
     # common

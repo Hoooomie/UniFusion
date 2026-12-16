@@ -6,6 +6,8 @@ import csv
 from itertools import groupby
 from pathlib import Path
 
+from project import paths as assets
+
 import numpy as np
 from PIL import Image
 import torch
@@ -14,7 +16,7 @@ from conflict_map import conflict_map
 
 
 WINDOWS = Path("reports/m3fd/pedestrian-background-blending/all-pedestrian-flanks.csv")
-SOURCES = Path("data/M3FD/test")
+SOURCES = assets.M3FD / "test"
 RADII = (8, 16, 32, 48)
 STRIDE = 8
 

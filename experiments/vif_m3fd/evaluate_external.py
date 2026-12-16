@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import sys
 
+from project import paths as assets
+
 import cv2
 import numpy as np
 from PIL import Image
@@ -14,7 +16,7 @@ import torch
 from audit_archive_metrics import mi
 from paired_inputs import paired_test_paths
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = assets.ROOT
 
 
 def main():
@@ -52,7 +54,7 @@ def main():
     net.load_state_dict(torch.load(repo / "models" / checkpoint, weights_only=True, map_location="cpu"))
     stop = None if args.limit is None else args.start + args.limit
     if args.test_data is None:
-        folder = ROOT / "data/M3FD/test"
+        folder = assets.M3FD / "test"
         ids = json.loads((ROOT / "experiments/vif_m3fd/splits/m3fd-3690-300.json").read_text())["test"]
         paths = {key: [folder / branch / f"{key}.png" for branch in ("ir", "vi")] for key in ids}
     else:

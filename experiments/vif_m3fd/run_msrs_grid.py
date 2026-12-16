@@ -12,13 +12,15 @@ import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 
+from project import paths as assets
+
 import numpy as np
 from PIL import Image
 from run_external_grid import MODELS, atomic_json, digest, read, schedule, validate
 from run_gate import HERE, OUT, ROOT, checkpoint
 
 RUN = ROOT / "runs/vif_m3fd/msrs-grid-s0"
-CACHE = ROOT / ".experiment-tmp/transfer"
+MSRS_ARCHIVE = assets.archive("msrs.zip")
 DEV = ROOT / "reports/m3fd/ablations/patch-size-128-vs-160-500/validation-per-pair.csv"
 REV = "5fa66e33c5ba875eec4de4f5a5bf609bdcc566c5"
 DATA_URL = f"https://codeload.github.com/Linfeng-Tang/MSRS/zip/{REV}"
@@ -41,11 +43,12 @@ def fetch(path, url, sha):
 
 
 def prepare():
-    fetch(CACHE / "msrs.zip", DATA_URL, ARCHIVE_HASH)
-    fetch(CACHE / "lraspp.pth", WEIGHT_URL, WEIGHT_HASH)
+    assets.prepare_inputs(RUN, assets.MSRS_TEST)
+    fetch(MSRS_ARCHIVE, DATA_URL, ARCHIVE_HASH)
+    fetch(assets.LRASPP, WEIGHT_URL, WEIGHT_HASH)
     dev = sorted({r["id"] for r in read(DEV)})
     rows = {}
-    with zipfile.ZipFile(CACHE / "msrs.zip") as z:
+    with zipfile.ZipFile(MSRS_ARCHIVE) as z:
         base = f"MSRS-{REV}/"
         files = {n.removeprefix(base) for n in z.namelist() if n.startswith(base) and n.endswith(".png")}
         ids = sorted(Path(n).stem for n in files if n.startswith("test/ir/"))
@@ -129,7 +132,7 @@ def probe(names, ids, root=RUN):
     transform = weights.transforms()
     labels = weights.meta["categories"]
     seg = lraspp_mobilenet_v3_large(weights=None, weights_backbone=None, num_classes=len(labels))
-    seg.load_state_dict(torch.load(CACHE / "lraspp.pth", map_location="cpu", weights_only=True))
+    seg.load_state_dict(torch.load(assets.LRASPP, map_location="cpu", weights_only=True))
     seg.eval().cuda()
     with torch.inference_mode():
         for name in names:

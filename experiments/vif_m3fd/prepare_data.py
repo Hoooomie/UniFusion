@@ -4,15 +4,19 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import json
-import os
 from pathlib import Path
 import shutil
 from time import sleep
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
+if __package__:
+    from .project import paths as assets
+else:
+    from project import paths as assets
 
-ROOT = Path(__file__).resolve().parents[2]
+
+ROOT = assets.ROOT
 MIRROR = "https://huggingface.co/datasets/junyinz/M3FD/resolve/18ba4d2f1bf00e8c8248e4e9de1c21b6ead1e72e/M3FD.zip?download=true"
 MIRROR_SIZE = 6_328_099_404
 TEST_SOURCE = "https://drive.usercontent.google.com/download?id=1pjdhjVTpOsj2qMBVIRpLOLA7UWIuHt0P&export=download&confirm=t"
@@ -119,15 +123,17 @@ def extract(archive, streams, ids, root, excluded=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--test-archive", type=Path, required=True)
-    parser.add_argument("--staging", type=Path, default=ROOT / ".experiment-tmp")
+    parser.add_argument("--test-archive", type=Path, default=assets.ARCHIVES / "M3FD_Fusion.zip")
+    parser.add_argument("--staging", type=Path, help="Override the data/archives mirror cache")
     args = parser.parse_args()
-    output = ROOT / "data/M3FD"
+    output = assets.M3FD
     if (output / "split.json").is_file():
         print(f"Existing checked split: {output / 'split.json'}")
         return
-    args.staging.mkdir(parents=True, exist_ok=True)
-    mirror_path = args.staging / "M3FD_mirror.zip"
+    if not args.test_archive.is_file():
+        parser.error(f"Missing official test archive: {args.test_archive}. Set --test-archive.")
+    mirror_path = args.staging / "M3FD_mirror.zip" if args.staging else assets.archive("M3FD_mirror.zip")
+    mirror_path.parent.mkdir(parents=True, exist_ok=True)
     download_mirror(mirror_path)
     with ZipFile(args.test_archive) as archive:
         streams = list_images(archive, {"ir": "ir", "vis": "vi"})

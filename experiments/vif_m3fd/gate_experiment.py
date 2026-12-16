@@ -10,7 +10,7 @@ from run_gate import CONFLICT_RUNS
 from polarity_plan import TRAIN, WARMUP
 from polarity import contrast_loss, correct, gradient_ratio
 
-from models.network_dinov3_joint import load_dino_backbone
+from models.backbones import load_dino_backbone
 
 NAMES = ("E0", "E2", "E3", "Aref", "A00", "A01", "A0R", *CONFLICT_RUNS, *VALUE_RUNS, *TRAIN)
 CONFLICT_OPTIONS = {
@@ -118,7 +118,7 @@ def common_hash(model):
     return digest(tensors())
 
 
-def tune_step(model, wrapped, optimizer, loss_fn, a, b, amp, check=False, *, cell=None, step=0, measure=False):
+def tune_step(model, wrapped, optimizer, loss_fn, a, b, amp, check=False, *, cell=None, step=0, measure=False, r3=None):
     optimizer.zero_grad(set_to_none=True)
     with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp):
         if cell:
@@ -132,6 +132,12 @@ def tune_step(model, wrapped, optimizer, loss_fn, a, b, amp, check=False, *, cel
         extra, coverage = contrast_loss(a, b, pred, cell.loss, distributed=True)
         ratio = gradient_ratio(extra, total, fused) if measure and cell.loss != "L0" else total.new_zeros(())
         stats.extend([extra, coverage, ratio, total.new_tensor(float(measure)), pred.residual.abs().mean()])
+        total = total + extra
+    if r3:
+        from r3_loss import objective
+        extra, diagnostics = objective(a, b, fused, r3["loss"], r3["extra"], distributed=True)
+        ratio = gradient_ratio(extra, total, fused) if measure else total.new_zeros(())
+        stats.extend([extra, *diagnostics, ratio, total.new_tensor(float(measure))])
         total = total + extra
     total.backward()
     if check:

@@ -1,0 +1,4 @@
+job,status,reason,retries,action
+regression.m3fd,interrupted,在空闲卡启动后检测到同卡另一个计算进程。提前退出时已生成 111 张图。与旧图比较 3 张不同且最大通道差 1。,1,保留初始输出于 smoke/initial-m3fd 并排除本次数据。恢复原始 CPU 归一化路径。等连续空闲 45 秒后从头复验。
+cpu-Aref,interrupted,CPU 测试脚本在同一进程中重新初始化 Gloo 时连接失败。,1,使用各自独立的 torchrun 进程从第 10 步继续。第 20 步恢复与连续训练参数完全一致。此检查不计入 GPU 验收。
+s1+s2.core.eval,requeued,新增 E2 记录使用 parent.log。旧验证器读取 train.log 导致 32 个评测任务失败。,2,优先读取独立批次指纹并兼容两种日志。24 组训练产物和 48 个评测前置检查通过。保留已完成模型并重新排队。

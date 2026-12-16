@@ -1,0 +1,20 @@
+{
+  "serial": {
+    "render_seconds": 57.654319202527404,
+    "elapsed": 103.55645017139614,
+    "images_per_second": 1.387580342748944
+  },
+  "parallel": {
+    "render_seconds": 31.821942327544093,
+    "elapsed": 67.10297203063965,
+    "images_per_second": 2.5139885924170775
+  },
+  "speedup": 1.8117787597340844,
+  "elapsed_speedup": 1.5432468493960536,
+  "png_equal": 80,
+  "metrics_equal": true,
+  "trial": "trial-0r76157d",
+  "enabled": true,
+  "seconds": 170.83762574195862,
+  "finished": "2026-12-16T03:15:36+00:00"
+}

@@ -21,7 +21,7 @@
 - 使用 [MSRS 发布仓库](https://github.com/Linfeng-Tang/MSRS/tree/5fa66e33c5ba875eec4de4f5a5bf609bdcc566c5) 的测试目录。全部 361 对输入及标签为 640×480。16 组 seed 0 模型和 E0-old 只做推理，保持 M3FD 的模型权重，使用相同的 MI、VIF、Qabf、Qy 计算流程。共 6,137 张融合图。[输入与哈希](inputs.csv) · [权重与开发集清单](protocol.json)
 - [历史验证表](../../m3fd/ablations/patch-size-128-vs-160-500/validation-per-pair.csv)可恢复 120 个开发 ID，均在 MSRS 训练目录。与测试集逐路核对，ID 和解码后的像素摘要均无重叠。另列 gap_gt5 子集，仅保留文件编号与所有已知开发 ID 相差超过 5 的 159 对。它用于检查相邻编号的影响。无法由文件名确认场景独立性，结果按探索性验证解读。按文件名 D、N 另列白天、夜间。
 - 分割使用冻结的 TorchVision LR-ASPP MobileNetV3-Large，COCO_WITH_VOC_LABELS_V1 权重及默认变换，输出 logits 双线性插值回原始尺寸后取最大值类别。按[发布方类别定义](https://github.com/Linfeng-Tang/MSRS/blob/5fa66e33c5ba875eec4de4f5a5bf609bdcc566c5/visualize.py)映射行人和汽车。统计全数据集各类交集除以并集，0 视作非目标，255 忽略。另列 IR、VIS、两源 RGB 逐通道均值和最大值。该评测用于检查固定 RGB 分割器下的迁移表现，原论文没有给出对应的可复现下游协议。[逐图混淆计数](segmentation-per-image.csv) · [差值及区间](segmentation-paired.csv)
-- 反差按[实验计划](../../../实验计划.md)计算。行人掩码取 8 邻域连通区域，内部按欧氏距离腐蚀 2 像素，背景取外扩 5 到 15 像素的非行人环带。内外至少各 32 像素。主口径 labelled 排除未标注的 0 和忽略值 255，敏感性口径 include_0 纳入 0。每个区域的有符号反差 d 为内部灰度中位数减去背景中位数。两源 d 异号为反向，同号为同向，任一为零单列。缺口 D = max(0, min(|d_IR|, |d_VIS|) − |d_F|)，越小越好。先按图内区域平均，再对有效图等权平均。区域不能直接当作独立行人，和 M3FD 侧窗结果分开报告。[逐区域有符号反差](regions.csv) · [逐图有效区域数](coverage.csv) · [反向缺口配对区间](contrast-paired.csv)
+- 反差按[实验计划](../../../docs/实验计划.md)计算。行人掩码取 8 邻域连通区域，内部按欧氏距离腐蚀 2 像素，背景取外扩 5 到 15 像素的非行人环带。内外至少各 32 像素。主口径 labelled 排除未标注的 0 和忽略值 255，敏感性口径 include_0 纳入 0。每个区域的有符号反差 d 为内部灰度中位数减去背景中位数。两源 d 异号为反向，同号为同向，任一为零单列。缺口 D = max(0, min(|d_IR|, |d_VIS|) − |d_F|)，越小越好。先按图内区域平均，再对有效图等权平均。区域不能直接当作独立行人，和 M3FD 侧窗结果分开报告。[逐区域有符号反差](regions.csv) · [逐图有效区域数](coverage.csv) · [反向缺口配对区间](contrast-paired.csv)
 - 差值取 left 减 right。图像配对重采样 5,000 次，每次从抽到的图重新累计交集、并集得到 IoU。95% 分位区间没有多重比较校正，不包含训练种子和场景相关性的影响。
 
 ## 重建

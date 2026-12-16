@@ -4,6 +4,11 @@ import csv
 import json
 from pathlib import Path
 
+if __package__:
+    from .project import paths as assets
+else:
+    from project import paths as assets
+
 import numpy as np
 from PIL import Image
 
@@ -36,7 +41,7 @@ def main():
     output = Path("runs/p0-two-day")
     archive = output / "audit-data"
     for task, a, b, metric in (
-        ("M3FD", Path("data/M3FD/test/ir"), Path("data/M3FD/test/vi"), mi),
+        ("M3FD", assets.M3FD / "test/ir", assets.M3FD / "test/vi", mi),
         ("MEFB", archive / "trainsets/MEFB/under", archive / "trainsets/MEFB/over", pearson),
     ):
         left, right, fused = map(paths, (a, b, archive / "test results" / task))

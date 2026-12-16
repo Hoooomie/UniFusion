@@ -15,6 +15,8 @@ python -m pip install -r experiments/vif_m3fd/requirements.txt
 
 ## 数据与划分
 
+[统一数据目录](../../data/README.md) · [模型入口](../../models/README.md) · [第三轮实验](R3.md)
+
 1. 从 [TarDAL 的官方数据入口](https://github.com/JinyuanLiu-CV/TarDAL#download) 下载 `M3FD_Fusion.zip`，保留原始压缩包。
 2. 运行数据准备脚本。它下载固定版本的 M3FD 镜像，从镜像中剔除 300 个官方测试 ID，并检查训练与测试内容哈希。
 3. 3,900 对完整训练划分使用生成的 `data/M3FD/split.json`。3,690 对筛查划分使用随代码附带的 `splits/m3fd-3690-300.json`。它从训练侧去掉 210 个高相似候选 ID，两套划分的测试图都是同一批 300 对。
@@ -54,7 +56,7 @@ CUDA_VISIBLE_DEVICES=0 torchrun --standalone --nproc-per-node=1 \
   --output runs/vif_m3fd/eval-published-xattn-4to1
 ```
 
-输出包含原尺寸融合 PNG 和每个分片的逐图 MI、VIF、Qabf、Qy。正式结果按相同的 300 个测试 ID 求平均。DINOv3 材料适用仓库附带的 [DINOv3 License](../../dinov3/LICENSE.md)。
+输出包含原尺寸融合 PNG 和每个分片的逐图 MI、VIF、Qabf、Qy。正式结果按相同的 300 个测试 ID 求平均。DINOv3 材料适用仓库附带的 [DINOv3 License](../../models/backbones/dinov3/LICENSE.md)。
 
 ## 浅层主干与空间门控，seed 0
 
@@ -101,7 +103,7 @@ python experiments/vif_m3fd/gate_stats.py --conflict
 - 继续使用 67 通道门控头，冲突图占最后三个通道。预训练特征只控制两路跳连的相对增益。每组先独立检查 20 步，A11 在第 10 步中断并恢复。正式微调重新加载同一个 E2 最终 G，重置 Adam，沿用融合损失，融合网络和门控器分别固定学习率 2e-5、2e-4。保存 500 和 2,000 步权重，主表使用 2,000 步。
 - 独立 G 评测需指定训练时相同的 `--experiment`。三组都做 `identity` 和 `roll` 诊断，分别固定 g=0.5、在补零前将冲突图沿两轴各平移半幅并循环回绕。A11 和 A1R 另做 `shuffle`，对两路 token 做相同的空间置换。每次只改变一种输入。
 - 在 `runs/vif_m3fd/gate-s0/` 下单独生成 `conflict-summary.csv` 和 `conflict-paired.csv`。差值按实验组减对照组计算。`conflict-interaction.csv` 在同一组图像重采样上计算 (A11 − A10) − (A01 − A00)，缺口 D 取负值，正值表示有协同迹象。
-- `conflict-screening.csv` 列出 A11 相比 Aref 的四项点估计与[复跑标准](../../实验计划.md)。反向 D 至少降低 2，同向 D 增幅不超过 1，Qabf 降幅不超过 0.01，行人 AP50 降幅不超过 1 个百分点。AP 在 CSV 中按 0 到 1 表示。先读 300 张发现集，267 张子集用于敏感性分析。结合配对区间和有效样本数判断是否值得复跑。
+- `conflict-screening.csv` 列出 A11 相比 Aref 的四项点估计与[复跑标准](../../docs/实验计划.md)。反向 D 至少降低 2，同向 D 增幅不超过 1，Qabf 降幅不超过 0.01，行人 AP50 降幅不超过 1 个百分点。AP 在 CSV 中按 0 到 1 表示。先读 300 张发现集，267 张子集用于敏感性分析。结合配对区间和有效样本数判断是否值得复跑。
 
 ## 语义和冲突信息的 4×4 位置消融
 

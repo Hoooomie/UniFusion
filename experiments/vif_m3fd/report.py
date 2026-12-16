@@ -6,6 +6,11 @@ import json
 from pathlib import Path
 import sys
 
+if __package__:
+    from .project import paths as assets
+else:
+    from project import paths as assets
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -13,7 +18,7 @@ import numpy as np
 from PIL import Image
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = assets.ROOT
 METRICS = ("MI", "VIF", "Qabf", "Qy")
 VARIANTS = ("original", "joint")
 BEGIN = "<!-- generated-results-start -->"
@@ -59,7 +64,7 @@ def make_figures(output, ids, traces):
     for j, index in enumerate(range(0, len(ids), len(ids) // 4)[:4]):
         stem = ids[index]
         filename = stem + ".png"
-        data = ROOT / "data/M3FD/test"
+        data = assets.M3FD / "test"
         images = (data / "ir" / filename, data / "vi" / filename,
                   output / "original/fused" / filename, output / "joint/fused" / filename)
         for i, (path, label) in enumerate(zip(images, ("Infrared", "Visible", "Original", "Windowed MoT"), strict=True)):
@@ -100,9 +105,9 @@ def paired_metrics(base_rows, joint_rows, ids):
 
 def main():
     output = Path(sys.argv[1]).resolve()
-    relative = output.relative_to(ROOT).as_posix()
+    relative = (Path("..") / output.relative_to(ROOT)).as_posix()
     filtered = output / "split.json"
-    manifest = json.loads((filtered if filtered.is_file() else ROOT / "data/M3FD/split.json").read_text())
+    manifest = json.loads((filtered if filtered.is_file() else assets.M3FD / "split.json").read_text())
     ids = manifest["test"]
     results = {variant: read_run(output / variant, ids) for variant in VARIANTS}
     base_rows, base_trace, _ = results["original"]
@@ -201,7 +206,7 @@ def main():
         f"[逐图配对指标]({relative}/paired-metrics.csv) · [机器可读汇总]({relative}/summary.json) · "
         f"[原版产物]({relative}/original) · [MoT 产物]({relative}/joint)", "", end,
     ])
-    report = ROOT / "Experiment.md"
+    report = ROOT / "docs/Experiment.md"
     text = report.read_text() if report.exists() else "# UniFusion 实验记录\n"
     if begin in text:
         prefix, _, rest = text.partition(begin)

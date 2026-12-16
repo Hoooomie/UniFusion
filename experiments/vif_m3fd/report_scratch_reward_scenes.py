@@ -4,18 +4,22 @@ import argparse
 import csv
 import json
 import math
-from pathlib import Path
 from statistics import fmean
+
+if __package__:
+    from .project import paths as assets
+else:
+    from project import paths as assets
 
 import numpy as np
 from PIL import Image
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = assets.ROOT
 BASE = ROOT / "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4"
 REWARD = ROOT / "runs/vif_m3fd/reward-0p01-scratch-10000/eval-10000"
 OUT = REWARD / "scene-comparison"
-SOURCE = ROOT / "data/M3FD/test"
+SOURCE = assets.M3FD / "test"
 CHECKPOINT = ROOT / "runs/reward-gradient/weights/model_best.pt"
 METRICS = ("MI", "VIF", "Qabf", "Qy")
 IDS = json.loads((ROOT / "experiments/vif_m3fd/splits/m3fd-3690-300.json").read_text())["test"]

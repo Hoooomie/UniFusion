@@ -1,12 +1,12 @@
 # M3FD 实验报告素材
 
-- 可编辑的 9 页汇报含演讲者备注，逐页列出数据来源和复现口径。[UniFusion 复现与改进汇报](../../UniFusion_复现与改进汇报.pptx) · [论文与上游代码核对](../../compare.md)
-- [实验报告正文](../../Experiment.md)包含实验设置、对照结果和分析。
+- 可编辑的 9 页汇报含演讲者备注，逐页列出数据来源和复现口径。[UniFusion 复现与改进汇报](../../docs/UniFusion_复现与改进汇报.pptx) · [论文与上游代码核对](../../docs/compare.md)
+- [实验报告正文](../../docs/Experiment.md)包含实验设置、对照结果和分析。
 - [DINOv3 空间门控，seed 0](semantic-gate-s0/)对比预训练、随机冻结和纯浅层跳连，包含行人反差缺口、检测、推理成本与逐图结果。
 - [七组 300 对指标总表](benchmark/m3fd-300-benchmark.csv)、[逐图指标及口径](benchmark/)和[检测汇总](benchmark/detection/)可用于定量表格。
 - [T1 四维盲评](benchmark/t1/)含两两比较、逐条理由和提示词。[对照验证](benchmark/pairwise-quality-check.json)记录换序分歧。
 - [Patch attention 与空间归因报告](patch-attention/report.html)含 DINOv3、Adapter 和融合层的八张图。[数值与参数](patch-attention/results.json)记录层号、坐标、扰动与权重校验值。下载此目录后，用浏览器打开 HTML。
-- 行人与邻近背景的灰度差诊断覆盖 311 个有效侧窗，并对 6 个定向样例做低频亮度干预。01301 的三张裁图与 PPT 第 4 页取景一致，可直接用于报告。[报告正文](../../Experiment.md#m3fd-行人与邻近背景的局部反差) · [图表、CSV 与脚本](pedestrian-background-blending/) · [01301 裁图](pedestrian-background-blending/crops/)
+- 行人与邻近背景的灰度差诊断覆盖 311 个有效侧窗，并对 6 个定向样例做低频亮度干预。01301 的三张裁图与 PPT 第 4 页取景一致，可直接用于报告。[报告正文](../../docs/Experiment.md#m3fd-行人与邻近背景的局部反差) · [图表、CSV 与脚本](pedestrian-background-blending/) · [01301 裁图](pedestrian-background-blending/crops/)
 - [高方差融合图并排对照](high-variance-comparison.zip)包含 12 项指标各 10 行。下载并解压后，用浏览器打开 `index.html`。
 - [消融图表与数据](ablations/)包含逐层 Gram、层配比、奖励训练、ViT-B/16 及 EN、SD、SF、SCD、SSIM 补测。
 

@@ -2,9 +2,10 @@
 
 import json
 import math
-from pathlib import Path
 from time import monotonic, sleep
 from unittest.mock import patch
+
+from project import paths as assets
 
 import numpy as np
 from PIL import Image
@@ -14,7 +15,7 @@ from compare import build_model
 from reward_adapter import reward_model
 from models.loss_vif import fusion_loss_vif_rec
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = assets.ROOT
 RUN = ROOT / "runs/reward-gradient"
 
 
@@ -56,7 +57,7 @@ def main():
     records = []
     for index in (40, 500, 1700):
         stem = ids[index]
-        a, b = (crop(ROOT / f"data/M3FD/train/{branch}/{stem}.png") for branch in ("ir", "vi"))
+        a, b = (crop(assets.M3FD / f"train/{branch}/{stem}.png") for branch in ("ir", "vi"))
         with torch.no_grad():
             x, y = model.encode(a, b)
         fused = model.fuse(x, y)[..., :128, :128]

@@ -1,28 +1,67 @@
-/data/M3FD/
+# Keep datasets and caches local. Only the loaders and instructions belong in Git.
+/data/*
+!/data/*.py
+!/data/loaders/
+!/data/README.md
+!/data/source.txt
+/Dataset/
+/Model/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
 /.venv-unifusion/
 /.experiment-tmp/
 /runs/
+/outputs/
 /BaiduNet/
-/data/PET-MRI/
 
-# Model weights and training checkpoints at any depth
+# Store only the checkpoint inventory and its documentation in Git.
+/checkpoints/*
+!/checkpoints/README.md
+!/checkpoints/manifest.json
+!/checkpoints/SHA256SUMS
+
+# Parameters and training state, including uppercase names, shards and backups.
 weights/
-*.pth
-*.pt
-*.pth.tar
-*.pt.tar
-*.ckpt
-*.ckpt.*
-*.distcp
-*.safetensors
-*.bin
-*.onnx
-*.onnx.data
-*.weights
-*.h5
-*.keras
-*.t7
+*.[pP][tT][hH]
+*.[pP][tT][hH].*
+*.[pP][tT]
+*.[pP][tT].*
+*.[pP][tT][2lL]
+*.[cC][kK][pP][tT]
+*.[cC][kK][pP][tT].*
+*.[dD][iI][sS][tT][cC][pP]
+*.[sS][aA][fF][eE][tT][eE][nN][sS][oO][rR][sS]
+*.[sS][aA][fF][eE][tT][eE][nN][sS][oO][rR][sS].*
+*.[bB][iI][nN]
+*.[bB][iI][nN].*
+*.[wW][eE][iI][gG][hH][tT][sS]
+*.[pP][kK][lL]
+*.[pP][kK][lL].*
+*.[tT][aA][rR]
+*.[tT][aA][rR].*
+*.[mM][oO][dD][eE][lL]
+*.[pP][aA][rR][aA][mM][sS]
+*.[pP][dD][pP][aA][rR][aA][mM][sS]
+*.[mM][sS][gG][pP][aA][cC][kK]
+*.[pP][iI][cC][kK][lL][eE]
+*.[tT]7
 
-# Temporary checkpoints written by experiments/vif_m3fd/compare.py
-latest.partial
-*_G.partial
+# Exported models and external tensor data.
+*.[oO][nN][nN][xX]
+*.[oO][nN][nN][xX].*
+*.[oO][nN][nN][xX]_[dD][aA][tT][aA]
+*.[hH]5
+*.[hH][dD][fF]5
+*.[kK][eE][rR][aA][sS]
+*.[pP][bB]
+*.[tT][fF][lL][iI][tT][eE]
+*.[gG][gG][uU][fF]
+*.[gG][gG][mM][lL]
+*.[eE][nN][gG][iI][nN][eE]
+*.[tT][oO][rR][cC][hH][sS][cC][rR][iI][pP][tT]
+
+# Temporary downloads and atomic checkpoint writes.
+*.part
+*.partial

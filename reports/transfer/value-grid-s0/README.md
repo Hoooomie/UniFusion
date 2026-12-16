@@ -51,7 +51,7 @@ PSNR(F) ≤ 10 log10(4 × 255² / MSE(A,B))
 ## 数据与口径
 
 - [MEFB](https://github.com/xingchenzhang/MEFB) 用完整 100 对，A 欠曝、B 过曝。[MFIF](https://github.com/xingchenzhang/MFIF) 用完整 63 对，保留发布方的 A/B 顺序，包括 Lytro 20、MFFW 13、MFI-WHU 30。两者均以 RGB 原尺寸输入，按 8 位融合图的灰度值计分。
-- [Harvard 公开整理版](https://github.com/HaoZhang1018/Harvard-Medical-Image-Dataset/tree/488798f7762b91542787f150a7b116b79d9bbb6c) 含 PET–MRI 269、CT–MRI 184、SPECT–MRI 357 对，与[原作者发布包记录](../../../compare.md)的 764 对不同。MRI 在第一路，CT 灰度或 PET、SPECT 的 Y 通道在第二路。灰度复制为三通道后推理。按融合亮度计分，显示 RGB 图时复用 PET 或 SPECT 色度。保留独立亮度 PNG。
+- [Harvard 公开整理版](https://github.com/HaoZhang1018/Harvard-Medical-Image-Dataset/tree/488798f7762b91542787f150a7b116b79d9bbb6c) 含 PET–MRI 269、CT–MRI 184、SPECT–MRI 357 对，与[原作者发布包记录](../../../docs/compare.md)的 764 对不同。MRI 在第一路，CT 灰度或 PET、SPECT 的 Y 通道在第二路。灰度复制为三通道后推理。按融合亮度计分，显示 RGB 图时复用 PET 或 SPECT 色度。保留独立亮度 PNG。
 - [PET 固定划分](../../../experiments/pet_mri/README.md)按切片 ID 留出 20 对。未确认病例独立性。专用 4:1 权重只测 20 对，其五项均值与[历史记录](../../../experiments/pet_mri/results/original-4to1/metrics.csv)的绝对差均小于 0.0005。所有分组均按图像对等权，子集不与全量重复汇总。
 - H100，PyTorch 2.9.0+cu128，BF16 自动混合精度推理，VIF 卷积使用 IEEE FP32。MI、VIF 分别对两源计算再求和。逐图核对输出 ID、尺寸、PNG 完整性和全部八项指标有限性。[输入清单](inputs.csv) · [来源及权重摘要](protocol.json)
 - 配对差值取 left 减 right。每个子集按图像配对重采样 5,000 次，取 2.5% 和 97.5% 分位数。区间未做多重比较校正，只反映当前训练种子下的图像抽样差异。医学部分不能据此推断病例级置信区间。

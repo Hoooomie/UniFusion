@@ -5,12 +5,14 @@ import json
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 
+from project import paths as assets
+
 import cv2
 import numpy as np
 from PIL import Image
 from run_gate import OUT, ROOT, SPLIT
 
-DATA = ROOT / "data/M3FD"
+DATA = assets.M3FD
 REF = ROOT / "reports/m3fd"
 IDS = json.loads(SPLIT.read_text())["test"]
 FILTERED = {
@@ -135,8 +137,9 @@ def sobel(x):
     return cv2.magnitude(cv2.Sobel(x, cv2.CV_32F, 1, 0), cv2.Sobel(x, cv2.CV_32F, 0, 1))
 
 
-def evaluate_images(folder, include_edges=True):
-    sources = json.loads((OUT / "sources.json").read_text())
+def evaluate_images(folder, include_edges=True, *, sources=None):
+    if sources is None:
+        sources = json.loads((OUT / "sources.json").read_text())
     windows = group(sources["windows"])
     rows, edges = [], []
     for scene in IDS:

@@ -1,0 +1,257 @@
+diff --git a/experiments/vif_m3fd/compare.py b/experiments/vif_m3fd/compare.py
+index e356c95..5aeadcd 100644
+--- a/experiments/vif_m3fd/compare.py
++++ b/experiments/vif_m3fd/compare.py
+@@ -197,6 +197,20 @@ def bilevel_step(model, wrapped, optimizers, loss_fn, a, b, amp, check_gradients
+     return values
+ 
+ 
++def r3_setup(args, model, training):
++    from r3_loss import configure
++    from r3_common import sha
++    configure(model, args.r3_token_mode, args.r3_extra, args.r3_adapter if training else None)
++    info = dict(loss=args.r3_loss, token_mode=args.r3_token_mode, extra=args.r3_extra, version="r3.1")
++    if training:
++        info["adapter"] = sha(args.r3_adapter) if args.r3_adapter else None
++        if hasattr(model, "gate"):
++            info.update(gate=gates.digest(model.gate.state_dict().items()),
++                        gate_common=gates.digest((k,v) for k,v in model.gate.state_dict().items()
++                                                 if k.startswith(("head.", "local."))))
++    return info
++
++
+ def train(args, device, rank, world):
+     dist.init_process_group("nccl", device_id=device)
+     torch.set_float32_matmul_precision("high")
+@@ -224,6 +238,9 @@ def train(args, device, rank, world):
+     elif init_checkpoint is not None:
+         model.load_state_dict(torch.load(init_checkpoint, map_location="cpu", weights_only=True), strict=True)
+         model.shared_init_sha256 = hashlib.sha256(init_checkpoint.read_bytes()).hexdigest()
++    r3 = r3_setup(args, model, True) if args.r3_loss else None
++    if r3 and hasattr(model, "ir_adapter"):
++        adapter_hash = gates.digest(model.ir_adapter.state_dict().items())
+     if args.no_input_skip:
+         model.remove_input_skip()
+     if args.layer_mix:
+@@ -285,6 +302,8 @@ def train(args, device, rank, world):
+                          training="gate_tuning" if tuning else "bilevel", loss="fusion_terms_v1",
+                          random_vit_seed=10000+args.seed if experiment in ("E3", "A0R", "A1R") else None,
+                          outer_lr=args.outer_lr, lr_final_multiplier=args.lr_final_multiplier)
++    if r3:
++        signature.update(r3=r3, loss="fusion_terms_v1+" + args.r3_loss)
+     architecture = cell.architecture if cell else experiment
+     if cell:
+         signature.update(polarity=cell.protocol(), loss="fusion_terms_v1+" + cell.loss)
+@@ -335,6 +354,8 @@ def train(args, device, rank, world):
+         print(f"PROTOCOL {signature} Shared initialization {model.shared_init_sha256}", flush=True)
+         (args.output / "protocol.json").write_text(json.dumps(signature, indent=2) + "\n")
+     def verify_frozen():
++        if r3 and hasattr(model, "ir_adapter") and gates.digest(model.ir_adapter.state_dict().items()) != adapter_hash:
++            raise RuntimeError("Adapter was modified")
+         if experiment and (gates.backbone_hash(model) != initial_vit or
+                            (tuning and gates.frozen_hash(model) != frozen)):
+             raise RuntimeError("Frozen weights or BN buffers changed")
+@@ -362,7 +383,9 @@ def train(args, device, rank, world):
+             os.link(latest, final)
+ 
+     start = perf_counter()
+-    loss_window = torch.zeros(10 if cell else 7 if reward is not None else 5, device=device)
++    if r3:
++        from r3_loss import METRICS as r3_metrics
++    loss_window = torch.zeros(5 + len(r3_metrics) if r3 else 10 if cell else 7 if reward is not None else 5, device=device)
+     updates = 0
+     step = previous
+     epoch, skip = divmod(previous, len(loader))
+@@ -376,14 +399,14 @@ def train(args, device, rank, world):
+                 continue
+             step += 1
+             a, b = (pair[key].to(device, non_blocking=True) for key in ("A", "B"))
+-            if experiment and step in (1, 20, 200, args.steps):
++            if experiment and (step in (1, 20, 200, args.steps) or (r3 and args.steps == 20)):
+                 fingerprint = gates.digest([("ir", pair["A"]), ("vis", pair["B"])])
+                 print(f"BATCH {rank} {step} {fingerprint}", flush=True)
+                 if cell or args.verify_resume:
+                     (args.output / f"batch-{rank}-{step}.sha256").write_text(fingerprint + "\n")
+             if tuning:
+                 losses = gates.tune_step(model, wrapped, optimizers["joint"], loss_fn, a, b,
+-                                         args.amp, check=step in (2, 20), cell=cell, step=step,
++                                         args.amp, check=step in (2, 20), cell=cell, step=step, r3=r3,
+                                          measure=step in (1, 10, 20, args.steps) or step % 100 == 0)
+             elif bilevel:
+                 losses = bilevel_step(model, wrapped, optimizers, loss_fn, a, b, args.amp,
+@@ -422,6 +445,9 @@ def train(args, device, rank, world):
+                     shared_init_sha256=model.shared_init_sha256,
+                 )
+                 if rank == 0:
++                    if r3:
++                        stats.update(zip(r3_metrics, mean[5:]))
++                        stats["output_grad_norm_ratio"] = stats["output_grad_norm_ratio"] / stats["measurements"] if stats["measurements"] else None
+                     if args.verify_resume:
+                         stats["resumed_from"] = previous
+                     if cell:
+@@ -446,6 +472,9 @@ def train(args, device, rank, world):
+                         temporary = snapshot.with_suffix(".partial")
+                         torch.save(model.state_dict(), temporary)
+                         temporary.replace(snapshot)
++                        if r3:
++                            from r3_common import sha, save as save_metadata
++                            save_metadata(snapshot.with_suffix(".json"), dict(protocol=signature, step=step, sha256=sha(snapshot)))
+                         if (cell or experiment in VALUE_RUNS or args.verify_resume) and step == args.steps == 20:
+                             # Do not mark the smoke run complete until a standalone
+                             # G reproduces the live network on an unaligned crop.
+@@ -491,6 +520,15 @@ def load_evaluation_model(args, rank):
+                             backbone=getattr(args, "backbone", "vits16"))
+         if getattr(args, "experiment", None):
+             gates.configure(model, args.experiment, args.seed, None)
++        if getattr(args, "r3_loss", None):
++            from r3_common import read, sha
++            meta = read(args.checkpoint.with_suffix(".json"))
++            p = meta["protocol"]
++            info = r3_setup(args, model, False)
++            if (p["seed"] != args.seed or p["experiment"] != args.experiment or
++                    any(p["r3"][k] != v for k,v in info.items()) or meta["sha256"] != sha(args.checkpoint)
++                    or meta["step"] != p["steps"]):
++                raise ValueError("Standalone checkpoint does not match R3 protocol")
+         if "layer_mix_logits" in weights:
+             model.enable_layer_mix()
+         has_skip = "dino_proessor_A.input_skip_conv.conv.weight" in weights
+@@ -625,6 +663,11 @@ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("mode", choices=("train", "test"))
+     parser.add_argument("--experiment", choices=gates.NAMES)
++    from r3_loss import EXTRAS
++    parser.add_argument("--r3-loss", choices=("L0", "Lconf", "VIS", "IR"))
++    parser.add_argument("--r3-token-mode", choices=("native", "imagenet"), default="native")
++    parser.add_argument("--r3-extra", choices=EXTRAS, default="none")
++    parser.add_argument("--r3-adapter", type=Path)
+     parser.add_argument("--semantic-route", choices=MODES)
+     parser.add_argument("--conflict-route", choices=MODES)
+     parser.add_argument("--stop-after", type=int, help="Save and stop early without changing the LR schedule")
+@@ -660,6 +703,13 @@ def main():
+     parser.add_argument("--save-every", type=int, default=500, choices=(100, 500, 1000))
+     parser.add_argument("--amp", action=argparse.BooleanOptionalAction, default=True)
+     args = parser.parse_args()
++    if args.r3_loss:
++        if args.experiment not in ("Aref","A00","A01","A10","A11","A1R") or (args.mode=="test" and not args.checkpoint):
++            parser.error("R3 requires a base architecture and standalone G for testing")
++        if args.mode=="train" and (args.r3_extra in ("matched","scrambled")) != bool(args.r3_adapter):
++            parser.error("P2 training requires the corresponding frozen adapter")
++    elif args.r3_extra!="none" or args.r3_token_mode!="native" or args.r3_adapter:
++        parser.error("Pass --r3-loss with R3 options")
+     if args.semantic_route or args.conflict_route:
+         if not (args.semantic_route and args.conflict_route):
+             parser.error("Pass --semantic-route and --conflict-route together")
+diff --git a/experiments/vif_m3fd/gate_experiment.py b/experiments/vif_m3fd/gate_experiment.py
+index 75f1c70..60f587e 100644
+--- a/experiments/vif_m3fd/gate_experiment.py
++++ b/experiments/vif_m3fd/gate_experiment.py
+@@ -118,7 +118,7 @@ def common_hash(model):
+     return digest(tensors())
+ 
+ 
+-def tune_step(model, wrapped, optimizer, loss_fn, a, b, amp, check=False, *, cell=None, step=0, measure=False):
++def tune_step(model, wrapped, optimizer, loss_fn, a, b, amp, check=False, *, cell=None, step=0, measure=False, r3=None):
+     optimizer.zero_grad(set_to_none=True)
+     with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp):
+         if cell:
+@@ -133,6 +133,12 @@ def tune_step(model, wrapped, optimizer, loss_fn, a, b, amp, check=False, *, cel
+         ratio = gradient_ratio(extra, total, fused) if measure and cell.loss != "L0" else total.new_zeros(())
+         stats.extend([extra, coverage, ratio, total.new_tensor(float(measure)), pred.residual.abs().mean()])
+         total = total + extra
++    if r3:
++        from r3_loss import objective
++        extra, diagnostics = objective(a, b, fused, r3["loss"], r3["extra"], distributed=True)
++        ratio = gradient_ratio(extra, total, fused) if measure else total.new_zeros(())
++        stats.extend([extra, *diagnostics, ratio, total.new_tensor(float(measure))])
++        total = total + extra
+     total.backward()
+     if check:
+         for name, param in model.named_parameters():
+diff --git a/experiments/vif_m3fd/gate_windows.py b/experiments/vif_m3fd/gate_windows.py
+index ee7d8e4..c8a0611 100644
+--- a/experiments/vif_m3fd/gate_windows.py
++++ b/experiments/vif_m3fd/gate_windows.py
+@@ -135,8 +135,9 @@ def sobel(x):
+     return cv2.magnitude(cv2.Sobel(x, cv2.CV_32F, 1, 0), cv2.Sobel(x, cv2.CV_32F, 0, 1))
+ 
+ 
+-def evaluate_images(folder, include_edges=True):
+-    sources = json.loads((OUT / "sources.json").read_text())
++def evaluate_images(folder, include_edges=True, *, sources=None):
++    if sources is None:
++        sources = json.loads((OUT / "sources.json").read_text())
+     windows = group(sources["windows"])
+     rows, edges = [], []
+     for scene in IDS:
+diff --git a/models/network_dinov3.py b/models/network_dinov3.py
+index 24ea585..d6793f4 100644
+--- a/models/network_dinov3.py
++++ b/models/network_dinov3.py
+@@ -411,9 +411,14 @@ class SpatialGate(nn.Module):
+             conflict = F.pad(conflict.to(local[0].dtype), (0, dw, 0, dh))
+         gain = None
+         if self.value_conflict is not None:
+-            gamma = F.interpolate(self.value_conflict(conflict), details[0].shape[-2:],
++            raw = self.value_conflict(conflict)
++            if hasattr(self, "r3_gain"):
++                h = F.interpolate(0.5 * raw.float().tanh(), details[0].shape[-2:],
+                                   mode="bilinear", align_corners=False)
+-            gain = 1.0 + 0.5 * gamma.float().tanh()
++                gain = (1+h, 1-h if self.r3_gain == "opposed" else 1+h)
++            else:
++                gamma = F.interpolate(raw, details[0].shape[-2:], mode="bilinear", align_corners=False)
++                gain = 1.0 + 0.5 * gamma.float().tanh()
+         inputs = torch.cat([*local, context, conflict if self.gate_conflict else torch.zeros_like(conflict)], dim=1)
+         def upsample(t):
+             return F.interpolate(t.float(), details[0].shape[-2:], mode="bilinear", align_corners=False)
+@@ -618,8 +623,9 @@ class DinoFusion(nn.Module):
+ 
+     def fuse(self, x, y, *, deltas=(None, None), head_gain=None):
+         # Q comes from the receiver. K and V come from the other modality.
+-        x = self.crossformer_A0(x, y, value_delta=deltas[1], head_gain=head_gain)
+-        y = self.crossformer_B0(y, x, value_delta=deltas[0], head_gain=head_gain)
++        a_gain, b_gain = head_gain if isinstance(head_gain, tuple) else (head_gain, head_gain)
++        x = self.crossformer_A0(x, y, value_delta=deltas[1], head_gain=a_gain)
++        y = self.crossformer_B0(y, x, value_delta=deltas[0], head_gain=b_gain)
+         x = self.crossformer_A1(x,y)
+         y = self.crossformer_B1(y,x)
+         x = self.crossformer_A2(x,y)
+@@ -658,7 +664,7 @@ class DinoFusion(nn.Module):
+             raise ValueError("No semantic V injection in this model")
+         if control == "no_conflict_value" and self.gate.value_conflict is None:
+             raise ValueError("No conflict V modulation in this model")
+-        if control not in ("normal", "identity", "shuffle", "roll", "no_semantic_value", "no_conflict_value"):
++        if control not in ("normal", "identity", "shuffle", "roll", "no_semantic_value", "no_conflict_value", "gate_mean", "gate_shuffle"):
+             raise ValueError(f"Unsupported gate control: {control}")
+         with torch.no_grad():
+             # Compute after geometric augmentation but before mean subtraction or padding.
+@@ -670,14 +676,28 @@ class DinoFusion(nn.Module):
+             details = (self.dino_proessor_A(sources[0]), self.dino_proessor_B(sources[1]))
+             tokens = None
+             if self.extractor is not None:
++                token_inputs = sources
++                if getattr(self, "r3_token_mode", "native") == "imagenet":
++                    mean = a.new_tensor([0.485, 0.456, 0.406])[None, :, None, None]
++                    std = a.new_tensor([0.229, 0.224, 0.225])[None, :, None, None]
++                    token_inputs = [(self.check_image_size(self.process(z)) - mean) / std for z in (a, b)]
+                 tokens = [self.extractor.get_intermediate_layers(x, n=1, norm=True, reshape=True)[0]
+-                          for x in sources]
++                          for x in token_inputs]
++                if hasattr(self, "ir_adapter"):
++                    tokens[0] = self.ir_adapter(tokens[0].movedim(1, -1)).movedim(-1, 1)
+                 if control == "shuffle":
+                     # Keep IR and VIS aligned with each other but break location correspondence.
+                     rng = torch.Generator().manual_seed(0)
+                     order = torch.randperm(tokens[0].flatten(2).size(-1), generator=rng).to(a.device)
+                     tokens = [x.flatten(2).index_select(2, order).reshape_as(x) for x in tokens]
+         g, deltas, gain, *reference = self.gate(details, tokens, conflict, return_values=True)
++        if control == "gate_mean":
++            g = g[..., :h, :w].mean((-2, -1), keepdim=True).expand_as(g)
++        if control == "gate_shuffle":
++            valid = g[..., :h, :w]
++            order = torch.randperm(h*w, generator=torch.Generator().manual_seed(0)).to(g.device)
++            shuffled = valid.flatten(2).index_select(2, order).reshape_as(valid)
++            g = F.pad(shuffled, (0, g.size(-1)-w, 0, g.size(-2)-h), "reflect")
+         if control == "identity":
+             g = torch.full_like(g, 0.5)
+         if control == "no_semantic_value":

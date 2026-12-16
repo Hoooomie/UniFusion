@@ -62,7 +62,7 @@ def main():
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     out = args.output.resolve()
-    relative = out.relative_to(ROOT)
+    relative = Path("..") / out.relative_to(ROOT)
     expected = json.loads(SPLIT.read_text())["test"]
     progress = read_training(out / "train.log")
     final = torch.load(out / "final.pt", map_location="cpu", weights_only=True)
@@ -114,7 +114,7 @@ def main():
               f"训练耗时 {progress[10000]['seconds'] / 60:.2f} 分钟。曲线为训练日志中每 100 步记录的窗口均值，含首步。",
               "", f"![训练步数与损失]({relative}/loss-vs-step.png)", "",
               f"[逐图指标]({relative}/metrics.csv) · [训练损失 CSV]({relative}/training-loss.csv) · [汇总]({relative}/summary.json) · [G 权重]({relative}/10000_G.pth) · [训练命令]({relative}/run.sh)"]
-    report = ROOT / "Experiment.md"
+    report = ROOT / "docs/Experiment.md"
     text = report.read_text() if report.exists() else "# UniFusion 实验记录\n"
     if heading not in text:
         report.write_text(text.rstrip() + "\n\n" + "\n".join(lines) + "\n")

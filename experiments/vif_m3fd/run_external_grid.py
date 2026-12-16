@@ -14,14 +14,16 @@ import time
 import zipfile
 from pathlib import Path
 
+from project import paths as assets
+
 from gate_routes import ROUTES
 from PIL import Image
 from run_gate import HERE, OUT, ROOT, checkpoint, idle
 
 ROAD_REVISION = "ab71420f8fc96396eeb97eecf3694909b3feb656"
 ROAD_URL = f"https://codeload.github.com/hanna-xu/RoadScene/zip/{ROAD_REVISION}"
-ROAD_ARCHIVE = ROOT / ".experiment-tmp/ivif-extern/roadscene.zip"
-LEGACY = ROOT.parent / "UniFusion_legacy/data/raw"
+ROAD_ARCHIVE = assets.archive("roadscene.zip")
+LEGACY = assets.LEGACY / "data/raw"
 RUN = ROOT / "runs/vif_m3fd/external-grid-s0"
 REFERENCE = ROOT / "reports/roadscene"
 METRICS = ("MI", "VIF", "Qabf", "Qy")
@@ -51,6 +53,7 @@ def atomic_json(path, obj):
 
 def prepare(legacy, road_archive):
     """Preserve original encoded bytes. Keep distinct encodings and dataset IDs separate."""
+    assets.prepare_inputs(RUN, assets.DATA / "benchmarks/external-grid-s0")
     manifest = read(REFERENCE / "roadscene-pairs.csv")
     expected = {r["id"]: (int(r["width"]), int(r["height"])) for r in manifest}
     rows = {}

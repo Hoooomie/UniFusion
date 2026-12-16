@@ -5,6 +5,8 @@ import json
 import re
 import glob
 
+from utils.paths import option_path
+
 
 '''
 # --------------------------------------------
@@ -57,6 +59,9 @@ def parse(opt_path, is_train=True):
         dataset['phase'] = phase
         dataset['scale'] = opt['scale']  # broadcast
         dataset['n_channels'] = opt['n_channels']  # broadcast
+        for key in ('dataroot_A', 'dataroot_B'):
+            if dataset.get(key):
+                dataset[key] = option_path(dataset[key])
         if 'dataroot_H' in dataset and dataset['dataroot_H'] is not None:
             dataset['dataroot_H'] = os.path.expanduser(dataset['dataroot_H'])
         if 'dataroot_L' in dataset and dataset['dataroot_L'] is not None:
@@ -67,7 +72,7 @@ def parse(opt_path, is_train=True):
     # ----------------------------------------
     for key, path in opt['path'].items():
         if path and key in opt['path']:
-            opt['path'][key] = os.path.expanduser(path)
+            opt['path'][key] = option_path(path)
 
     path_task = os.path.join(opt['path']['root'], opt['task'])
     opt['path']['task'] = path_task
@@ -83,6 +88,8 @@ def parse(opt_path, is_train=True):
     # ----------------------------------------
     # network
     # ----------------------------------------
+    if opt['netG'].get('dino_weights'):
+        opt['netG']['dino_weights'] = option_path(opt['netG']['dino_weights'])
     opt['netG']['scale'] = opt['scale'] if 'scale' in opt else 1
 
     # ----------------------------------------

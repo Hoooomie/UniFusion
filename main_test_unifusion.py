@@ -12,6 +12,7 @@ import torch
 import datetime
 from utils import utils_logger
 from utils import utils_image as util
+from utils import paths
 from utils import utils_option as option
 from utils.utils_dist import get_dist_info, init_dist
 
@@ -19,7 +20,6 @@ from data.select_dataset import define_Dataset
 from models.select_model import define_Model
 import warnings
 from tqdm import tqdm
-import hdf5storage as hdf5
 # os.chdir('./UniFusion')
 
 warnings.filterwarnings("ignore")
@@ -28,7 +28,7 @@ os.environ['CUDA_VISIBLE_DEVICES'] = '2'
 GPU_number = os.environ['CUDA_VISIBLE_DEVICES']
 
 
-def main(json_path=r'./options/train_unifusion_vif.json'):
+def main(json_path=str(paths.ROOT / 'options/train_unifusion_vif.json')):
     '''
     # ----------------------------------------
     # Step--1 (prepare opt)
@@ -42,8 +42,25 @@ def main(json_path=r'./options/train_unifusion_vif.json'):
     parser.add_argument('--local_rank', type=int, default=0)
     parser.add_argument('--dist', default=False)
 
-    opt = option.parse(parser.parse_args().opt, is_train=True)
-    opt['dist'] = parser.parse_args().dist
+    parser.add_argument('--checkpoint', help='Path to the fusion generator checkpoint (G.pth).')
+    args = parser.parse_args()
+    opt = option.parse(args.opt, is_train=True)
+    opt['dist'] = args.dist
+    # Resolve a matching pair by default. An explicit generator never inherits an unrelated EMA.
+    if args.checkpoint:
+        opt['path']['pretrained_netG'] = os.path.expanduser(args.checkpoint)
+        opt['path']['pretrained_netE'] = None
+    elif not opt['path'].get('pretrained_netG'):
+        directory = paths.CHECKPOINTS / opt['task']
+        if not (directory / 'G.pth').is_file():
+            legacy = paths.ROOT / 'Model' / opt['task']
+            if (legacy / 'G.pth').is_file():
+                directory = legacy
+        opt['path']['pretrained_netG'] = str(directory / 'G.pth')
+        if not opt['path'].get('pretrained_netE') and (directory / 'E.pth').is_file():
+            opt['path']['pretrained_netE'] = str(directory / 'E.pth')
+    if not os.path.isfile(opt['path']['pretrained_netG']):
+        parser.error(f"Missing generator at {opt['path']['pretrained_netG']}. Set --checkpoint.")
     opt['path']['models'] = os.path.join(opt['path']['models'], timestamp)
     opt['path']['images'] = os.path.join(opt['path']['images'], timestamp)
     opt['path']['log'] = os.path.join(opt['path']['log'], timestamp)
@@ -64,20 +81,6 @@ def main(json_path=r'./options/train_unifusion_vif.json'):
             print(path)
         util.mkdirs((path for key, path in opt['path'].items() if 'pretrained' not in key))
 
-    # ----------------------------------------
-    # update opt
-    # ----------------------------------------
-    # -->-->-->-->-->-->-->-->-->-->-->-->-->-
-    # init_iter_G, init_path_G = option.find_last_checkpoint('./Model/Infrared_Visible_Fusion/Infrared_Visible_Fusion/models/10-14-20-32', net_type='G')
-    # init_iter_E, init_path_E = option.find_last_checkpoint('./Model/Infrared_Visible_Fusion/Infrared_Visible_Fusion/models/10-14-20-32', net_type='E')
-
-    # opt['path']['pretrained_netG'] = init_path_G
-    # opt['path']['pretrained_netE'] = init_path_E
-    
-    opt['path']['pretrained_netG'] = './Model/Infrared_Visible_Fusion/G.pth'
-    opt['path']['pretrained_netE'] = './Model/Infrared_Visible_Fusion/E.pth'
-
-    # --<--<--<--<--<--<--<--<--<--<--<--<--<-
     # ----------------------------------------
     # save opt to  a '../option.json' file
     # ----------------------------------------

@@ -9,6 +9,8 @@ import subprocess
 import sys
 import time
 
+from project import paths as assets
+
 from polarity_plan import MATRIX, REUSE, STEPS, TRAIN
 from run_external_grid import atomic_json, digest
 from run_gate import ARGS, HERE, OUT, ROOT, SPLIT, checkpoint, idle
@@ -155,8 +157,8 @@ def environment():
         PYTHONDONTWRITEBYTECODE="1",
         PYTHONNOUSERSITE="1",
         CUDA_DEVICE_ORDER="PCI_BUS_ID",
-        TORCH_HOME=str(ROOT / ".experiment-tmp/torch"),
-        XDG_CACHE_HOME=str(ROOT / ".experiment-tmp/cache-run"),
+        TORCH_HOME=str(assets.TORCH_HOME),
+        XDG_CACHE_HOME=str(assets.CACHE / "cache-run"),
     )
     env.pop("LD_LIBRARY_PATH", None)
     return env

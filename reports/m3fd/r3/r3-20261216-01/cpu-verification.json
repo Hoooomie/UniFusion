@@ -1,0 +1,32 @@
+{
+  "checked": "2026-12-15T19:33:38+00:00",
+  "gloo": {
+    "backend": "gloo",
+    "passed": 9
+  },
+  "training": [
+    {
+      "model": "A11",
+      "loss": "VIS",
+      "maximum_absolute_difference": 0.0,
+      "lr": 2e-05,
+      "fingerprints": 40,
+      "resume_G_sha256": "27a0c3794b0c810a26325cb1df6eab103ab3d5b511b55de91600bf937d50e27c",
+      "straight_G_sha256": "27a0c3794b0c810a26325cb1df6eab103ab3d5b511b55de91600bf937d50e27c"
+    },
+    {
+      "model": "Aref",
+      "loss": "IR",
+      "maximum_absolute_difference": 0.0,
+      "lr": 2e-05,
+      "fingerprints": 40,
+      "resume_G_sha256": "6d63a5b90ae2785489b2e97c7b345c3704a58f1fb2197507cd39fc85e553cd1e",
+      "straight_G_sha256": "6d63a5b90ae2785489b2e97c7b345c3704a58f1fb2197507cd39fc85e553cd1e"
+    }
+  ],
+  "baseline_images": 2644,
+  "paired_rows": 72,
+  "replayed_tables": 9,
+  "spatial_pairs_per_mode": 661,
+  "pytest": "55 passed, 14 warnings in 72.00s (0:01:12)"
+}

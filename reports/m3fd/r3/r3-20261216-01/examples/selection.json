@@ -1,0 +1,13 @@
+{
+  "method": "r3|ID hash or seed0 A11 VIS minus Lconf, per-image IoU or people recall at 0.30",
+  "ids": {
+    "day": "00307D",
+    "night": "00786N",
+    "opp": "00306",
+    "same": "00306",
+    "msrs_lowest": "00237D",
+    "msrs_highest": "00935N",
+    "m3fd_lowest": "01584",
+    "m3fd_highest": "01640"
+  }
+}

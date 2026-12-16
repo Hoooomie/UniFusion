@@ -12,7 +12,7 @@
     "n_channels": 3 // broadcast to "datasets", 1 for grayscale, 3 for color
     ,
     "path": {
-      "root": "Model/Medical_Fusion-PET-MRI" // "denoising" | "superresolution" | "dejpeg"
+      "root": "runs/unifusion"
       ,
       "pretrained_netG": null // path of pretrained model. We fine-tune X3/X4 models from X2 model, so that `G_optimizer_lr` and `G_scheduler_milestones` can be halved to save time.
       ,
@@ -24,9 +24,9 @@
         ,
         "dataset_type": "med" // "dncnn" | "dnpatch" | "fdncnn" | "ffdnet" | "sr" | "srmd" | "dpsr" | "plain" | "plainpatch" | "jpeg" |  "loe"
         ,
-        "dataroot_A": "Dataset/trainsets/MIF/A" // path of H training dataset. DIV2K (800 training images)
+        "dataroot_A": "data/MIF/train/A"
         ,
-        "dataroot_B": "Dataset/trainsets/MIF/B" // path of L training dataset
+        "dataroot_B": "data/MIF/train/B"
         ,
         "H_size": 128 // 128/192/256/512.
         ,
@@ -39,9 +39,9 @@
         ,
         "dataset_type": "med" // "dncnn" | "dnpatch" | "fdncnn" | "ffdnet" | "sr" | "srmd" | "dpsr" | "plain" | "plainpatch" | "jpeg" |  "loe"
         ,
-        "dataroot_A": "Dataset/trainsets/MIF/A" // path of H testing dataset
+        "dataroot_A": "data/MIF/test/A"
         ,
-        "dataroot_B": "Dataset/trainsets/MIF/B" // path of L testing dataset
+        "dataroot_B": "data/MIF/test/B"
       }
     },
     "netG": {

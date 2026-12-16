@@ -411,9 +411,14 @@ class SpatialGate(nn.Module):
             conflict = F.pad(conflict.to(local[0].dtype), (0, dw, 0, dh))
         gain = None
         if self.value_conflict is not None:
-            gamma = F.interpolate(self.value_conflict(conflict), details[0].shape[-2:],
+            raw = self.value_conflict(conflict)
+            if hasattr(self, "r3_gain"):
+                h = F.interpolate(0.5 * raw.float().tanh(), details[0].shape[-2:],
                                   mode="bilinear", align_corners=False)
-            gain = 1.0 + 0.5 * gamma.float().tanh()
+                gain = (1+h, 1-h if self.r3_gain == "opposed" else 1+h)
+            else:
+                gamma = F.interpolate(raw, details[0].shape[-2:], mode="bilinear", align_corners=False)
+                gain = 1.0 + 0.5 * gamma.float().tanh()
         inputs = torch.cat([*local, context, conflict if self.gate_conflict else torch.zeros_like(conflict)], dim=1)
         def upsample(t):
             return F.interpolate(t.float(), details[0].shape[-2:], mode="bilinear", align_corners=False)
@@ -618,8 +623,9 @@ class DinoFusion(nn.Module):
 
     def fuse(self, x, y, *, deltas=(None, None), head_gain=None):
         # Q comes from the receiver. K and V come from the other modality.
-        x = self.crossformer_A0(x, y, value_delta=deltas[1], head_gain=head_gain)
-        y = self.crossformer_B0(y, x, value_delta=deltas[0], head_gain=head_gain)
+        a_gain, b_gain = head_gain if isinstance(head_gain, tuple) else (head_gain, head_gain)
+        x = self.crossformer_A0(x, y, value_delta=deltas[1], head_gain=a_gain)
+        y = self.crossformer_B0(y, x, value_delta=deltas[0], head_gain=b_gain)
         x = self.crossformer_A1(x,y)
         y = self.crossformer_B1(y,x)
         x = self.crossformer_A2(x,y)
@@ -658,7 +664,7 @@ class DinoFusion(nn.Module):
             raise ValueError("No semantic V injection in this model")
         if control == "no_conflict_value" and self.gate.value_conflict is None:
             raise ValueError("No conflict V modulation in this model")
-        if control not in ("normal", "identity", "shuffle", "roll", "no_semantic_value", "no_conflict_value"):
+        if control not in ("normal", "identity", "shuffle", "roll", "no_semantic_value", "no_conflict_value", "gate_mean", "gate_shuffle"):
             raise ValueError(f"Unsupported gate control: {control}")
         with torch.no_grad():
             # Compute after geometric augmentation but before mean subtraction or padding.
@@ -670,14 +676,28 @@ class DinoFusion(nn.Module):
             details = (self.dino_proessor_A(sources[0]), self.dino_proessor_B(sources[1]))
             tokens = None
             if self.extractor is not None:
+                token_inputs = sources
+                if getattr(self, "r3_token_mode", "native") == "imagenet":
+                    mean = a.new_tensor([0.485, 0.456, 0.406])[None, :, None, None]
+                    std = a.new_tensor([0.229, 0.224, 0.225])[None, :, None, None]
+                    token_inputs = [(self.check_image_size(self.process(z)) - mean) / std for z in (a, b)]
                 tokens = [self.extractor.get_intermediate_layers(x, n=1, norm=True, reshape=True)[0]
-                          for x in sources]
+                          for x in token_inputs]
+                if hasattr(self, "ir_adapter"):
+                    tokens[0] = self.ir_adapter(tokens[0].movedim(1, -1)).movedim(-1, 1)
                 if control == "shuffle":
                     # Keep IR and VIS aligned with each other but break location correspondence.
                     rng = torch.Generator().manual_seed(0)
                     order = torch.randperm(tokens[0].flatten(2).size(-1), generator=rng).to(a.device)
                     tokens = [x.flatten(2).index_select(2, order).reshape_as(x) for x in tokens]
         g, deltas, gain, *reference = self.gate(details, tokens, conflict, return_values=True)
+        if control == "gate_mean":
+            g = g[..., :h, :w].mean((-2, -1), keepdim=True).expand_as(g)
+        if control == "gate_shuffle":
+            valid = g[..., :h, :w]
+            order = torch.randperm(h*w, generator=torch.Generator().manual_seed(0)).to(g.device)
+            shuffled = valid.flatten(2).index_select(2, order).reshape_as(valid)
+            g = F.pad(shuffled, (0, g.size(-1)-w, 0, g.size(-2)-h), "reflect")
         if control == "identity":
             g = torch.full_like(g, 0.5)
         if control == "no_semantic_value":
@@ -721,9 +741,15 @@ if __name__ == '__main__':
     height = 512
     width = 512
     
-    repo_dir = r'/mnt/sdb/dusongcheng/data/code/dinov3/segdino-main/dinov3'
-    dino_ckpt = '/mnt/sdb/dusongcheng/data/code/dinov3/pth/dinov3_vits16_pretrain_lvd1689m-08c60483.pth'
-    dinov3_block = torch.hub.load(repo_dir, 'dinov3_vits16', source='local', weights=dino_ckpt).cuda()
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from models.backbones import load_dino_backbone
+    from utils.paths import DINO_WEIGHTS
+
+    dinov3_block = load_dino_backbone(DINO_WEIGHTS["vits16"]).cuda()
+
     
     model = DinoFusion(upscale=2, img_size=(height, width), in_chans=3,
                    window_size=window_size, img_range=1., depths=[6, 6, 6, 6],

@@ -13,6 +13,8 @@ import shutil
 import sys
 from time import perf_counter
 
+from project import paths as assets
+
 import cv2
 import numpy as np
 from PIL import Image
@@ -24,22 +26,19 @@ from torch.nn.parallel import DistributedDataParallel
 from torch.utils.data import DataLoader, DistributedSampler, Subset
 
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
+ROOT = assets.ROOT
 sys.path.insert(0, str(ROOT / "Metric"))
 from data.select_dataset import define_Dataset
 import gate_experiment as gates
 from gate_routes import MODES, ROUTES, VALUE_RUNS, experiment_for, route_signature
 from models.loss_vif import fusion_loss_vif_rec
 from models.network_dinov3 import DinoFusion, Reconstruction
-from models.network_dinov3_joint import DinoJointFusion, load_dino_backbone
+from models.network_dinov3_joint import DinoJointFusion
+from models.backbones import load_dino_backbone
 from utils.utils_option import dict_to_nonedict
 
-DATA = ROOT / "data/M3FD"
-BACKBONE_WEIGHTS = {
-    "vits16": ROOT / "weights/dinov3_vits16_pretrain_lvd1689m-08c60483.pth",
-    "vitb16": ROOT / "weights/dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth",
-}
+DATA = assets.M3FD
+BACKBONE_WEIGHTS = assets.DINO_WEIGHTS
 MIN_FREE = 30 * 1024**3
 METRICS = ("MI", "VIF", "Qabf", "Qy")
 
@@ -94,9 +93,9 @@ def build_model(variant, seed, initialize, rec_depth=2, *, backbone="vits16"):
 
 def dataset(split, patch_size=128, split_manifest=None, task="vif"):
     if task == "pet-mri":
-        from data.dataset_pet_mri import PETMRIDataset
+        from data.loaders.dataset_pet_mri import PETMRIDataset
 
-        return PETMRIDataset(ROOT / "data/PET-MRI", split, split_manifest, patch_size)
+        return PETMRIDataset(assets.PET_MRI, split, split_manifest, patch_size)
     folder = DATA / split
     settings = dict_to_nonedict(dict(
         name=f"M3FD {split}", dataset_type="vif", phase=split,
@@ -197,6 +196,20 @@ def bilevel_step(model, wrapped, optimizers, loss_fn, a, b, amp, check_gradients
     return values
 
 
+def r3_setup(args, model, training):
+    from r3_loss import configure
+    from r3_common import sha
+    configure(model, args.r3_token_mode, args.r3_extra, args.r3_adapter if training else None)
+    info = dict(loss=args.r3_loss, token_mode=args.r3_token_mode, extra=args.r3_extra, version="r3.1")
+    if training:
+        info["adapter"] = sha(args.r3_adapter) if args.r3_adapter else None
+        if hasattr(model, "gate"):
+            info.update(gate=gates.digest(model.gate.state_dict().items()),
+                        gate_common=gates.digest((k,v) for k,v in model.gate.state_dict().items()
+                                                 if k.startswith(("head.", "local."))))
+    return info
+
+
 def train(args, device, rank, world):
     dist.init_process_group("nccl", device_id=device)
     torch.set_float32_matmul_precision("high")
@@ -224,6 +237,9 @@ def train(args, device, rank, world):
     elif init_checkpoint is not None:
         model.load_state_dict(torch.load(init_checkpoint, map_location="cpu", weights_only=True), strict=True)
         model.shared_init_sha256 = hashlib.sha256(init_checkpoint.read_bytes()).hexdigest()
+    r3 = r3_setup(args, model, True) if args.r3_loss else None
+    if r3 and hasattr(model, "ir_adapter"):
+        adapter_hash = gates.digest(model.ir_adapter.state_dict().items())
     if args.no_input_skip:
         model.remove_input_skip()
     if args.layer_mix:
@@ -285,6 +301,8 @@ def train(args, device, rank, world):
                          training="gate_tuning" if tuning else "bilevel", loss="fusion_terms_v1",
                          random_vit_seed=10000+args.seed if experiment in ("E3", "A0R", "A1R") else None,
                          outer_lr=args.outer_lr, lr_final_multiplier=args.lr_final_multiplier)
+    if r3:
+        signature.update(r3=r3, loss="fusion_terms_v1+" + args.r3_loss)
     architecture = cell.architecture if cell else experiment
     if cell:
         signature.update(polarity=cell.protocol(), loss="fusion_terms_v1+" + cell.loss)
@@ -335,6 +353,8 @@ def train(args, device, rank, world):
         print(f"PROTOCOL {signature} Shared initialization {model.shared_init_sha256}", flush=True)
         (args.output / "protocol.json").write_text(json.dumps(signature, indent=2) + "\n")
     def verify_frozen():
+        if r3 and hasattr(model, "ir_adapter") and gates.digest(model.ir_adapter.state_dict().items()) != adapter_hash:
+            raise RuntimeError("Adapter was modified")
         if experiment and (gates.backbone_hash(model) != initial_vit or
                            (tuning and gates.frozen_hash(model) != frozen)):
             raise RuntimeError("Frozen weights or BN buffers changed")
@@ -362,7 +382,9 @@ def train(args, device, rank, world):
             os.link(latest, final)
 
     start = perf_counter()
-    loss_window = torch.zeros(10 if cell else 7 if reward is not None else 5, device=device)
+    if r3:
+        from r3_loss import METRICS as r3_metrics
+    loss_window = torch.zeros(5 + len(r3_metrics) if r3 else 10 if cell else 7 if reward is not None else 5, device=device)
     updates = 0
     step = previous
     epoch, skip = divmod(previous, len(loader))
@@ -376,14 +398,14 @@ def train(args, device, rank, world):
                 continue
             step += 1
             a, b = (pair[key].to(device, non_blocking=True) for key in ("A", "B"))
-            if experiment and step in (1, 20, 200, args.steps):
+            if experiment and (step in (1, 20, 200, args.steps) or (r3 and args.steps == 20)):
                 fingerprint = gates.digest([("ir", pair["A"]), ("vis", pair["B"])])
                 print(f"BATCH {rank} {step} {fingerprint}", flush=True)
                 if cell or args.verify_resume:
                     (args.output / f"batch-{rank}-{step}.sha256").write_text(fingerprint + "\n")
             if tuning:
                 losses = gates.tune_step(model, wrapped, optimizers["joint"], loss_fn, a, b,
-                                         args.amp, check=step in (2, 20), cell=cell, step=step,
+                                         args.amp, check=step in (2, 20), cell=cell, step=step, r3=r3,
                                          measure=step in (1, 10, 20, args.steps) or step % 100 == 0)
             elif bilevel:
                 losses = bilevel_step(model, wrapped, optimizers, loss_fn, a, b, args.amp,
@@ -422,6 +444,9 @@ def train(args, device, rank, world):
                     shared_init_sha256=model.shared_init_sha256,
                 )
                 if rank == 0:
+                    if r3:
+                        stats.update(zip(r3_metrics, mean[5:]))
+                        stats["output_grad_norm_ratio"] = stats["output_grad_norm_ratio"] / stats["measurements"] if stats["measurements"] else None
                     if args.verify_resume:
                         stats["resumed_from"] = previous
                     if cell:
@@ -446,6 +471,9 @@ def train(args, device, rank, world):
                         temporary = snapshot.with_suffix(".partial")
                         torch.save(model.state_dict(), temporary)
                         temporary.replace(snapshot)
+                        if r3:
+                            from r3_common import sha, save as save_metadata
+                            save_metadata(snapshot.with_suffix(".json"), dict(protocol=signature, step=step, sha256=sha(snapshot)))
                         if (cell or experiment in VALUE_RUNS or args.verify_resume) and step == args.steps == 20:
                             # Do not mark the smoke run complete until a standalone
                             # G reproduces the live network on an unaligned crop.
@@ -491,6 +519,15 @@ def load_evaluation_model(args, rank):
                             backbone=getattr(args, "backbone", "vits16"))
         if getattr(args, "experiment", None):
             gates.configure(model, args.experiment, args.seed, None)
+        if getattr(args, "r3_loss", None):
+            from r3_common import read, sha
+            meta = read(args.checkpoint.with_suffix(".json"))
+            p = meta["protocol"]
+            info = r3_setup(args, model, False)
+            if (p["seed"] != args.seed or p["experiment"] != args.experiment or
+                    any(p["r3"][k] != v for k,v in info.items()) or meta["sha256"] != sha(args.checkpoint)
+                    or meta["step"] != p["steps"]):
+                raise ValueError("Standalone checkpoint does not match R3 protocol")
         if "layer_mix_logits" in weights:
             model.enable_layer_mix()
         has_skip = "dino_proessor_A.input_skip_conv.conv.weight" in weights
@@ -625,6 +662,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("train", "test"))
     parser.add_argument("--experiment", choices=gates.NAMES)
+    from r3_loss import EXTRAS
+    parser.add_argument("--r3-loss", choices=("L0", "Lconf", "VIS", "IR"))
+    parser.add_argument("--r3-token-mode", choices=("native", "imagenet"), default="native")
+    parser.add_argument("--r3-extra", choices=EXTRAS, default="none")
+    parser.add_argument("--r3-adapter", type=Path)
     parser.add_argument("--semantic-route", choices=MODES)
     parser.add_argument("--conflict-route", choices=MODES)
     parser.add_argument("--stop-after", type=int, help="Save and stop early without changing the LR schedule")
@@ -660,6 +702,13 @@ def main():
     parser.add_argument("--save-every", type=int, default=500, choices=(100, 500, 1000))
     parser.add_argument("--amp", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
+    if args.r3_loss:
+        if args.experiment not in ("Aref","A00","A01","A10","A11","A1R") or (args.mode=="test" and not args.checkpoint):
+            parser.error("R3 requires a base architecture and standalone G for testing")
+        if args.mode=="train" and (args.r3_extra in ("matched","scrambled")) != bool(args.r3_adapter):
+            parser.error("P2 training requires the corresponding frozen adapter")
+    elif args.r3_extra!="none" or args.r3_token_mode!="native" or args.r3_adapter:
+        parser.error("Pass --r3-loss with R3 options")
     if args.semantic_route or args.conflict_route:
         if not (args.semantic_route and args.conflict_route):
             parser.error("Pass --semantic-route and --conflict-route together")

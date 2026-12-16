@@ -201,9 +201,11 @@ def define_G(opt):
                    resi_connection=opt_net['resi_connection'])
     elif net_type == 'dino1':
         from models.network_dinov3 import DinoFusion as net
-        repo_dir = r'dinov3'
-        dino_ckpt = 'dinov3_vits16_pretrain_lvd1689m-08c60483.pth'
-        dinov3_block = torch.hub.load(repo_dir, 'dinov3_vits16', source='local', weights=dino_ckpt).cuda()
+        from models.backbones import load_dino_backbone
+        from utils.paths import DINO_WEIGHTS
+
+        weights = opt_net.get('dino_weights') or DINO_WEIGHTS['vits16']
+        dinov3_block = load_dino_backbone(weights)
         netG = net(upscale=opt_net['upscale'],
                    in_chans=opt_net['in_chans'],
                    img_size=opt_net['img_size'],
@@ -217,7 +219,8 @@ def define_G(opt):
                    resi_connection=opt_net['resi_connection'],extractor=dinov3_block)
 
     elif net_type == 'dino_joint':
-        from models.network_dinov3_joint import DinoJointFusion, load_dino_backbone
+        from models.backbones import load_dino_backbone
+        from models.network_dinov3_joint import DinoJointFusion
 
         weights = opt_net['dino_weights'] if opt['is_train'] else None
         netG = DinoJointFusion(

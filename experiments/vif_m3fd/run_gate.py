@@ -9,9 +9,11 @@ import sys
 import time
 from pathlib import Path
 
+from project import paths as assets
+
 from gate_routes import BASELINES, VALUE_RUNS
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = assets.ROOT
 HERE = Path(__file__).resolve().parent
 OUT = ROOT / "runs/vif_m3fd/gate-s0"
 REFERENCE = ROOT / "checkpoints/m3fd3690-xattn-bilevel-rec4-in8e-4-out2e-4-r4to1-10k-s0-G.pth"
@@ -162,8 +164,8 @@ def run(running=None):
         PYTHONDONTWRITEBYTECODE="1",
         PYTHONNOUSERSITE="1",
         CUDA_DEVICE_ORDER="PCI_BUS_ID",
-        TORCH_HOME=str(ROOT / ".experiment-tmp/torch"),
-        XDG_CACHE_HOME=str(ROOT / ".experiment-tmp/cache-run"),
+        TORCH_HOME=str(assets.TORCH_HOME),
+        XDG_CACHE_HOME=str(assets.CACHE / "cache-run"),
     )
     env.pop("LD_LIBRARY_PATH", None)
     while True:

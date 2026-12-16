@@ -158,14 +158,14 @@ def cal_indicators(a_path, b_path, f_path):
         filename_list.append('mean')
         return CE_tensor, NMI_tensor, QNCIE_tensor, TE_tensor, EI_tensor, Qy_tensor, Qcb_tensor, EN_tensor, MI_tensor, SF_tensor, AG_tensor, SD_tensor, CC_tensor, SCD_tensor, VIF_tensor, MSE_tensor, PSNR_tensor, np.mean(Qabf_list), Nabf_tensor, SSIM_tensor, MS_SSIM_tensor
 
-path_dict = {'ivf':{'A':'Dataset/trainsets/T&R/ir','B':'Dataset/trainsets/T&R/vi','F':'Model/Infrared_Visible_Fusion/Infrared_Visible_Fusion/images/10-14-20-32/40000'},
-             'mef':{'A':'Dataset/trainsets/MEFB/under','B':'Dataset/trainsets/MEFB/over','F':'Model/Multi_Exposure_Fusion/Multi_Exposure_Fusion/images/10-20-21-35/54000'},
-             'mff':{'A':'Dataset/trainsets/MFIF/A_Y','B':'Dataset/trainsets/MFIF/B_Y','F':'Model/Multi_Focus_Fusion/Multi_Focus_Fusion/images/10-20-21-49/82000'},
-             'mif':{'A':'Dataset/trainsets/MFIF/A_Y','B':'Dataset/trainsets/MFIF/B_Y','F':'Model/Multi_Focus_Fusion/Multi_Focus_Fusion/images/10-20-21-49/82000'},
+path_dict = {'ivf':{'A':'data/T&R/test/ir','B':'data/T&R/test/vi','F':'Model/Infrared_Visible_Fusion/Infrared_Visible_Fusion/images/10-14-20-32/40000'},
+             'mef':{'A':'data/MEFB/test/under','B':'data/MEFB/test/over','F':'Model/Multi_Exposure_Fusion/Multi_Exposure_Fusion/images/10-20-21-35/54000'},
+             'mff':{'A':'data/MFIF/test/A_Y','B':'data/MFIF/test/B_Y','F':'Model/Multi_Focus_Fusion/Multi_Focus_Fusion/images/10-20-21-49/82000'},
+             'mif':{'A':'data/MIF/test/A','B':'data/MIF/test/B','F':'Model/Multi_Focus_Fusion/Multi_Focus_Fusion/images/10-20-21-49/82000'},
 }
 
 if __name__ == '__main__':
-    base_root = r"/mnt/sdb/dusongcheng/data/code/dinov3/SwinFusion-master_1"
+    base_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     task = 'mff'
     Path_A = os.path.join(base_root, path_dict[task]['A'])
     Path_B = os.path.join(base_root, path_dict[task]['B'])

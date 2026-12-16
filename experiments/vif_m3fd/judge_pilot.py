@@ -4,17 +4,21 @@ import base64
 from concurrent.futures import ThreadPoolExecutor
 import io
 import json
-from pathlib import Path
 import random
 import re
 from time import perf_counter
 from urllib.request import Request, ProxyHandler, build_opener
 
+if __package__:
+    from .project import paths as assets
+else:
+    from project import paths as assets
+
 from PIL import Image, ImageFilter
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = assets.ROOT
 MODEL = "Qwen/Qwen3.8-Flash-Next-FP8"
-SOURCE = ROOT / "data/M3FD/test"
+SOURCE = assets.M3FD / "test"
 FIXED = ROOT / "runs/vif_m3fd/original-inner-lr-10000-seed0/inner-8e-4/fused"
 MOT = ROOT / "runs/vif_m3fd/mot-inner-8e-4-10000-seed0/fused"
 PROMPT = """You are judging infrared-visible image fusion. Image 1 is source infrared, image 2 source visible, image 3 candidate A, image 4 candidate B.
