@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>反差比较对象检查 · M3FD 01301</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1120px;padding:30px 24px 42px;color:#172b37;background:#f9faf7;font:16px/1.68 "Segoe UI","Microsoft YaHei",sans-serif}
+header{border-top:4px solid #152e3d;padding-top:17px}
+small{color:#436172;letter-spacing:.04em}h1{font-size:clamp(23px,3vw,34px);letter-spacing:.01em;margin:7px 0}p{margin:.3em 0 .8em}
+button{cursor:pointer;background:transparent;border:1px solid #9fadb1;border-radius:5px;line-height:1.4;font:inherit;padding:6px 13px;color:#213f4a}
+button[aria-pressed=true]{background:#163e4c;color:white;font-weight:600;border-color:#163e4c}
+nav,.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:14px 0}input{accent-color:#076762}input[type=range]{width:45%;min-width:120px}
+.row strong{min-width:122px}.row label{margin-left:auto}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:12px}figure{margin:0}svg{display:block;width:100%;background:#e0e3df}
+figcaption{display:flex;justify-content:space-between;font-weight:600;margin:6px 0 4px}output{font-variant-numeric:tabular-nums}
+.hint{font-size:14px;color:#3e5962;margin:10px 0 15px}
+article{border-top:1px solid #94a6aa;padding-top:14px}
+#measurement{font-size:18px;font-weight:600;color:#005f5f}
+@media(max-width:680px){section{grid-template-columns:1fr 1fr}section figure:last-child{grid-column:1/-1;width:65%}.row label{margin:0}body{padding:15px}.row input[type=range]{width:100%}}
+</style>
+<header><small>UniFusion　/　M3FD 01301　/　原图坐标 y = 165</small>
+<h1>同样相距 16 像素，比较的是哪两处？</h1>
+<p>选择一条线段，或移动左端点。三张图同步显示同一对采样点。读数取 5 × 5 窗口的亮度均值，按右端减左端计算。</p></header>
+<nav><button data-x="275">背景内部 · 275</button><button data-x="277">背景内部 · 277</button><button data-x="301">跨向行人 · 301</button></nav>
+<div class="row"><strong id="pos"></strong><input type="range" min="250" max="380" value="301" aria-label="左端点坐标"><label><input type="checkbox" checked> 显示原诊断窗口</label></div>
+<section></section>
+<p class="hint">黄色线段连接两个采样中心，方框是均值窗口。青色虚框从左到右为背景窗、躯干窗、背景窗。窗口来自标注框的几何规则，实际轮廓需看原图。</p>
+<article aria-live="polite"><p id="measurement"></p><p id="explain"></p><p id="target"></p></article>
+<div class="hint">A11 是历史量化输出。这里把它代入后来使用的 VIS 损失，示范先验权重与铰链激活的区别。数值以 8 位灰度表示，均为单条线段的结果，未作全批加权平均。</div>
+<script src="trace.js"></script>
+<script>
+const q=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const range=q('[type=range]'), toggle=q('[type=checkbox]');
+const panels=[['IR','红外',0],['VIS','可见光',1],['A11','历史融合图 A11',3]];
+for(const [tag,label,k] of panels){
+ const f=document.createElement('figure');
+ f.innerHTML='<figcaption>'+label+'<output id="out'+k+'"></output></figcaption>'+
+ '<svg viewBox="238 65 170 191" role="img" aria-label="'+label+'局部与采样点"><image x="0" y="0" width="480" height="360" href="../../../reports/m3fd/value-grid-s0/images/01301-'+tag+'.png"/>'+
+ '<g fill="none" class="boxes" stroke="#45fff0" stroke-width=".9" stroke-dasharray="3 1.5"><rect x="269" y="133" width="29" height="71"/><rect x="317" y="133" width="28" height="71"/><rect x="364" y="133" width="29" height="71"/></g>'+
+ '<g class="mark" fill="none"><path stroke="#19272e" stroke-width="2.2" d="M0 0H16 M-2.5 -2.5h5v5h-5z M13.5 -2.5h5v5h-5z"/><path stroke="#ffe340" stroke-width="1.05" d="M0 0H16 M-2.5 -2.5h5v5h-5z M13.5 -2.5h5v5h-5z"/></g></svg>';
+ q('section').append(f);
+}
+const signed=x=>(x>0?'+':'')+x.toFixed(2);
+function show(){
+ const x=+range.value, delta=profiles.map(r=>r[x+16]-r[x]),[i,v,t,f]=delta;
+ const m=Math.min(Math.abs(i),Math.abs(v)), w=i*v<0?Math.min(1,Math.max(0,(m-5)/15)):0;
+ const gap=z=>Math.max(0,m-Math.sign(v)*z);
+ for(const [,label,k] of panels)q('#out'+k).value='Δ '+signed(delta[k]);
+ q('#pos').textContent='x = '+x+' → '+(x+16);
+ all('.boxes').forEach(el=>el.style.display=toggle.checked?'':'none');
+ all('.mark').forEach(el=>el.setAttribute('transform','translate('+(x+.5)+' 165.5)'));
+ all('button').forEach(el=>el.setAttribute('aria-pressed',String(x===+el.dataset.x)));
+ q('#measurement').textContent='源图权重 '+w.toFixed(2)+'　·　A11 加权惩罚 '+(w*gap(f)).toFixed(2);
+ q('#explain').textContent= w===0?'两路同向或较弱反差不超过 5，额外方向项不生效。':(x>=271&&x<=279?'这段完全在左背景窗内。':x===301?'这段从框外指向行人的衣服。':'')+'按可见光方向，融合差分应'+(v>0?'至少为 +':'至多为 −')+m.toFixed(2)+'。'+(gap(f)>0?'A11 未满足。':'A11 已满足。');
+ q('#target').textContent='逐通道取两源最大值后，强度目标在此处的差分为 '+signed(t)+'。'+(w===0?'':gap(t)>0?'该目标违反方向约束，未加权缺口为 '+gap(t).toFixed(2)+'。':'该目标也满足方向约束。');
+}
+all('button').forEach(el=>el.onclick=()=>{range.value=el.dataset.x;show()});
+range.oninput=toggle.onchange=show;show();
+</script></html>

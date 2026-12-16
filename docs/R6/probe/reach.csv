@@ -1,0 +1,11 @@
+group,windows,radius,reachable,center_distance_gt_radius
+all,311,2,0,311
+all,311,4,0,311
+all,311,8,0,311
+all,311,16,119,311
+all,311,32,273,260
+opposite,199,2,0,199
+opposite,199,4,0,199
+opposite,199,8,0,199
+opposite,199,16,72,199
+opposite,199,32,173,169
