@@ -549,49 +549,48 @@ def Nabf_function(A, B, F):
     Nabf = get_Nabf(A, B, F)
     return Nabf
 
-def Qy_function(ir_img_tensor, vi_img_tensor, f_img_tensor):
-    def gaussian_filter(window_size, sigma):
-        gauss = torch.tensor([np.exp(-(x - window_size // 2) ** 2 / float(2 * sigma ** 2)) for x in range(window_size)], device=ir_img_tensor.device)
-        gauss = gauss / gauss.sum()
-        gauss = gauss.view(1, 1, -1).repeat(1, 1, 1, 1)
-        return gauss
+def _qy_window(device, *, legacy=False):
+    # Yang's SSIM uses a 7x7 Gaussian with sigma=1.5 in both dimensions.
+    g = torch.tensor([np.exp(-x**2 / (2 * 1.5**2)) for x in range(-3, 4)],
+                     dtype=torch.float64, device=device)
+    g = g / g.sum()
+    if legacy:  # Only for reproducing scores archived before the window correction.
+        return g.view(1, 1, 1, 7).expand(1, 1, 7, 7)
+    return torch.outer(g, g).view(1, 1, 7, 7)
 
-    def ssim_yang(img1, img2):
-        window_size = 7
-        sigma = 1.5
-        window = gaussian_filter(window_size, sigma)
-        window = window.expand(1, 1, window_size, window_size)
 
-        mu1 = F.conv2d(img1, window, stride=1, padding=window_size // 2)
-        mu2 = F.conv2d(img2, window, stride=1, padding=window_size // 2)
-        mu1_sq = mu1.pow(2)
-        mu2_sq = mu2.pow(2)
-        mu1_mu2 = mu1 * mu2
-        sigma1_sq = F.conv2d(img1.pow(2), window, padding=window_size // 2) - mu1_sq
-        sigma2_sq = F.conv2d(img2.pow(2), window, padding=window_size // 2) - mu2_sq
-        sigma12 = F.conv2d(img1 * img2, window, padding=window_size // 2) - mu1_mu2
-        C1 = 0.01**2
-        C2 = 0.03**2
-        ssim_map = ((2 * mu1_mu2 + C1) * (2 * sigma12 + C2)) / ((mu1_sq + mu2_sq + C1) * (sigma1_sq + sigma2_sq + C2))
-        mssim = ssim_map.mean().item()
+def _qy_moments(img, window, *, legacy=False):
+    mu = F.conv2d(img, window, padding=3)
+    var = F.conv2d(img.square(), window, padding=3) - mu.square()
+    # A normalized window can produce tiny negative variances due to roundoff.
+    return mu, var if legacy else var.clamp_min(0)
 
-        return mssim, ssim_map, sigma1_sq, sigma2_sq
 
-    ir_img_tensor = ir_img_tensor.unsqueeze(0).unsqueeze(0).double()
-    vi_img_tensor = vi_img_tensor.unsqueeze(0).unsqueeze(0).double()
-    f_img_tensor = f_img_tensor.unsqueeze(0).unsqueeze(0).double()
+def Qy_function(ir_img_tensor, vi_img_tensor, f_img_tensor, *, legacy=False):
+    """Yang fusion quality. Set legacy only to reproduce the old row-broadcast kernel."""
+    window = _qy_window(ir_img_tensor.device, legacy=legacy)
+    images = [x[None, None].double() for x in (ir_img_tensor, vi_img_tensor, f_img_tensor)]
+    moments = [_qy_moments(x, window, legacy=legacy) for x in images]
 
-    _, ssim_map1, sigma1_sq1, sigma2_sq1 = ssim_yang(ir_img_tensor, vi_img_tensor)
-    _, ssim_map2, _, _ = ssim_yang(ir_img_tensor, f_img_tensor)
-    _, ssim_map3, _, _ = ssim_yang(vi_img_tensor, f_img_tensor)
-    bin_map = (ssim_map1 >= 0.75).double()
-    ramda = sigma1_sq1 / (sigma1_sq1 + sigma2_sq1 + 1e-10)
+    def ssim_yang(i, j):
+        mu1, var1 = moments[i]
+        mu2, var2 = moments[j]
+        mu12 = mu1 * mu2
+        cov = F.conv2d(images[i] * images[j], window, padding=3) - mu12
+        if not legacy:
+            cov.masked_fill_((var1 == 0) | (var2 == 0), 0)
+        c1, c2 = 0.01**2, 0.03**2
+        return ((2 * mu12 + c1) * (2 * cov + c2)) / (
+            (mu1.square() + mu2.square() + c1) * (var1 + var2 + c2)
+        )
 
-    Q1 = (ramda * ssim_map2 + (1 - ramda) * ssim_map3) * bin_map
-    Q2 = torch.max(ssim_map2, ssim_map3) * (1 - bin_map)
-    Qy = (Q1 + Q2).mean().item()
+    sources = ssim_yang(0, 1)
+    ir, vi = ssim_yang(0, 2), ssim_yang(1, 2)
+    var_ir, var_vi = moments[0][1], moments[1][1]
+    weight = var_ir / (var_ir + var_vi + 1e-10)
+    score = torch.where(sources >= 0.75, weight * ir + (1 - weight) * vi, torch.maximum(ir, vi))
+    return score.mean().item()
 
-    return Qy
 
 def gaussian2d(n1, n2, sigma, device):
     x = torch.arange(-15, 16, device=device, dtype=torch.double)

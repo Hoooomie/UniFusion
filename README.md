@@ -11,7 +11,7 @@ This is the official Pytorch implementation of ["UniFusion: A Unified Image Fusi
 | [options/](options/) | Training and evaluation configurations |
 | [experiments/](experiments/) | Reproduction scripts, splits and tests |
 | [docs/](docs/README.md) | Experiment plans, research notes and slides |
-| [reports/](reports/) | Evaluation tables, figures, [round 3 results](reports/m3fd/r3/r3-20261216-01/README.md) and the [four-dataset comparison](reports/m3fd/r4/r4-20261216-01/README.md) |
+| [reports/](reports/) | [Round 3 results](reports/m3fd/r3/r3-20261216-01/README.md), [four-dataset comparison](reports/m3fd/r4/r4-20261216-01/README.md) and [VIS supervision and fusion ablations](reports/m3fd/r5/r5-20261216-01/README.md) |
 | [checkpoints/](checkpoints/README.md) | Checkpoint manifest and SHA-256 checksums (weights stay local) |
 
 Shared pretrained weights belong in `weights/`. Local experiment outputs live in `runs/`.

@@ -1,5 +1,7 @@
 # M3FD 实验报告素材
 
+- [第五轮 VIS 监督与融合器消融](r5/r5-20261216-01/README.md)包含[完整 DINOv3 与浅层 CNN 的对照](r5/r5-20261216-01/control/README.md)以及七种浅层融合器在两种监督下的比较。[逐种子表](r5/r5-20261216-01/by_seed.csv) · [配对区间](r5/r5-20261216-01/paired.csv) · [成本差值](r5/r5-20261216-01/cost_deltas.csv) · [复现命令](../../experiments/vif_m3fd/R5.md)
+
 - [第四轮三模型四库补测](r4/r4-20261216-01/README.md)包含 E0ft、Aref + L0 和 Aref + VIS 的三个种子、15 项图像质量指标、逐类检测、分割和推理成本。[逐种子表](r4/r4-20261216-01/by_seed.csv) · [配对区间](r4/r4-20261216-01/paired.csv) · [复现命令](../../experiments/vif_m3fd/R4.md)
 
 - 可编辑的 9 页汇报含演讲者备注，逐页列出数据来源和复现口径。[UniFusion 复现与改进汇报](../../docs/UniFusion_复现与改进汇报.pptx) · [论文与上游代码核对](../../docs/compare.md)

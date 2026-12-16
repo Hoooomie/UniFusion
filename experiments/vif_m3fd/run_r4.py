@@ -23,7 +23,7 @@ from r4_data import (
     work,
 )
 from r4_iqa import HASHES, IQA_PATH, weights
-from run_gate import idle
+from run_gate import idle, query
 
 SHARED = {"render", "FRCNN", "FCOS", "segment", "iqa"}
 
@@ -88,8 +88,8 @@ def worker_command(run, job):
     return base + [str(HERE / "r4_eval.py"), str(run), job["kind"], job["cell"], job["ds"]]
 
 
-def groups(ready, slots, width):
-    """Pack only independent inference jobs. Profile and DDP never share a GPU."""
+def groups(ready, slots, width, pair_key=None):
+    """Pair light inference or explicitly eligible sibling fine-tunes on idle cards."""
     pool = list(ready)
 
     def share(j):
@@ -100,6 +100,17 @@ def groups(ready, slots, width):
         if first["gpus"] > slots:
             continue
         group = [first]
+        if first["gpus"] == 2 and width > 1 and pair_key and not first.get("retry"):
+            key = pair_key(first)
+            # Prefer separate pairs if there is no work competing for those cards.
+            if key is not None and 2 + sum(j["gpus"] for j in pool) > slots:
+                partner = next(
+                    (j for j in pool if j["gpus"] == 2 and not j.get("retry") and pair_key(j) == key),
+                    None,
+                )
+                if partner is not None:
+                    group.append(partner)
+                    pool.remove(partner)
         if width == 2 and share(first) and len(pool) >= slots:
             candidates = [j for j in pool if share(j)]
             if candidates:
@@ -112,7 +123,45 @@ def groups(ready, slots, width):
         slots -= first["gpus"]
 
 
-def schedule(run, jobs, limit, width, locks):
+def backfill(ready, running, width, headroom):
+    """Fill vacancies on cards already reserved for this queue's light jobs."""
+    cards = {}
+    for j in running:
+        for card in j["cards"]:
+            cards.setdefault(card, []).append(j)
+
+    def shared(j):
+        return j["gpus"] == 1 and j["kind"] in SHARED and not j.get("retry")
+
+    pool = [j for j in ready if j["status"] == "pending" and shared(j)]
+    for card in sorted(cards, key=lambda u: len(cards[u])):
+        current = cards[card]
+        if card not in headroom or len(current) >= width or not all(map(shared, current)):
+            continue
+        counts = Counter(j["kind"] for j in current)
+        # Bound image processing pools and large perceptual models, then mix in
+        # downstream probes. Add at most one process per card per polling cycle.
+        choices = [
+            j for j in pool
+            if counts[j["kind"]] < (2 if j["kind"] in ("render", "iqa") else width)
+        ]
+        if choices:
+            extra = min(choices, key=lambda j: counts[j["kind"]])
+            pool.remove(extra)
+            yield extra, [card]
+
+
+def light_cards():
+    # Only affects additional slots. Initial admission still requires idle().
+    return {
+        uuid for uuid, free, util in query("uuid", "memory.free", "utilization.gpu")
+        if free.isdigit() and util.isdigit() and int(free) >= 16384 and int(util) < 75
+    }
+
+
+def schedule(run, jobs, limit, width, locks, *, validate=None, command=None, priority=None, reserve=0, attached=None, pair_key=None):
+    validate = validate or check_job
+    command = command or worker_command
     for folder in ("logs", "done"):
         (run / folder).mkdir(exist_ok=True)
     for key, j in jobs.items():
@@ -120,9 +169,18 @@ def schedule(run, jobs, limit, width, locks):
         marker = run / "done" / (key + ".json")
         if marker.exists():
             saved = read(marker)
-            check(saved["sha256"] == check_job(run, j), f"Changed output {key}")
+            check(saved["sha256"] == validate(run, j), f"Changed output {key}")
             j.update(saved)
     active = {}
+    # A scheduler handoff can preserve in-flight workers. Keep their GPU reservations
+    # and run the same output checks as for newly launched processes on completion.
+    for key, (state, process, started) in (attached or {}).items():
+        j = jobs[key]
+        check(j["status"] == "pending" and state["status"] == "running", key)
+        check(all(j[field] == state[field] for field in ("kind", "cell", "ds", "deps", "gpus", "key")), key)
+        check(len(state["cards"]) == j["gpus"] and state["pid"] == process.pid, key)
+        j.update(state)
+        active[key] = process, started
 
     def launch(j, cards):
         key = j["key"]
@@ -131,7 +189,7 @@ def schedule(run, jobs, limit, width, locks):
         cfg.update(OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
         if j["kind"] == "iqa":
             cfg["PYTHONPATH"] = str(IQA_PATH)
-        cmd = worker_command(run, j)
+        cmd = command(run, j)
         print(utc(), "start", key, cards, flush=True)
         log = run / "logs" / (key + ".log")
         with log.open("a") as out:
@@ -149,7 +207,7 @@ def schedule(run, jobs, limit, width, locks):
             j = jobs[key]
             try:
                 check(p.returncode == 0, f"Exit {p.returncode}, see logs/{key}.log")
-                digest = check_job(run, j)
+                digest = validate(run, j)
                 j.update(status="done", finished=utc(), seconds=time.monotonic() - start, sha256=digest)
                 save(run / "done" / (key + ".json"), j)
             except (ValueError, KeyError, OSError) as error:
@@ -170,17 +228,39 @@ def schedule(run, jobs, limit, width, locks):
             launch(j, [])
         busy = {card for k in active for card in jobs[k]["cards"]}
         gpu = [j for j in ready if j["gpus"]]
+        if pair_key and width > 1 and gpu:
+            # Let the sibling's final CPU validation finish before allocating GPUs.
+            verifying = {
+                pair_key(j) for j in jobs.values()
+                if j["status"] == "pending" and j["gpus"] == 2 and pair_key(j) is not None
+                and any(k in active and jobs[k]["kind"] == "verify" for k in j["deps"])
+                and all(jobs[k]["status"] == "done" or k in active for k in j["deps"])
+            }
+            gpu = [j for j in gpu if pair_key(j) not in verifying]
         if gpu and len(busy) < limit:
-            gpu.sort(key=lambda j: (j["kind"] != "train", j["kind"] != "render", j["kind"] == "costs"))
+            gpu.sort(key=priority or (lambda j: (j["kind"] != "train", j["kind"] != "render", j["kind"] == "costs")))
+            if reserve and limit > reserve and any(j["gpus"] == 1 for j in gpu):
+                # Interleave completed models' evaluations with long two-card training jobs.
+                training = len({tuple(jobs[k]["cards"]) for k in active if jobs[k]["gpus"] == 2})
+                keep = max(0, (limit - reserve) // 2 - training)
+                pairs = [j for j in gpu if j["gpus"] == 2]
+                gpu = pairs[:keep] + [j for j in gpu if j["gpus"] == 1] + pairs[keep:]
             free = [u for u in idle().values() if u not in busy][: limit - len(busy)]
             if free:
                 still_idle = set(idle().values())
                 free = [u for u in free if u in still_idle]
-            for group in groups(gpu, len(free), width):
+            for group in groups(gpu, len(free), min(width, 2), pair_key):
                 count = group[0]["gpus"]
+                if count == 2 and len(group) == 2:
+                    print(utc(), "paired fine-tunes", [j["key"] for j in group], free[:count], flush=True)
                 for j in group:
                     launch(j, free[:count])
                 free = free[count:]
+        if width > 2 and any(j["kind"] in SHARED and j["status"] == "pending" for j in gpu):
+            running = [jobs[k] for k in active]
+            if any(j["kind"] in SHARED for j in running):
+                for j, cards in backfill(gpu, running, width, light_cards()):
+                    launch(j, cards)
         counts = Counter(j["status"] for j in jobs.values())
         if counts != last:
             print(utc(), dict(counts), flush=True)

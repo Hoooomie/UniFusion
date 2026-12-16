@@ -227,10 +227,10 @@ def train(args, device, rank, world):
                         rec_depth=args.rec_depth, backbone=args.backbone)
     experiment = args.experiment
     cell = POLARITY.get(experiment)
-    tuning = experiment is not None and (experiment.startswith(("A", "B")) or cell is not None)
+    tuning = experiment is not None and (experiment.startswith(("A", "B")) or cell is not None or experiment == "E0ftVIS")
     if experiment:
         gates.configure(model, experiment, args.seed, BACKBONE_WEIGHTS["vits16"],
-                        parent=init_checkpoint, training=True)
+                        parent=init_checkpoint, training=True, fuser=getattr(args, "r5_fuser", None))
         model.shared_init_sha256 = gates.common_hash(model)
         initial_vit = gates.backbone_hash(model)
         frozen = gates.frozen_hash(model) if tuning else None
@@ -301,6 +301,8 @@ def train(args, device, rank, world):
                          training="gate_tuning" if tuning else "bilevel", loss="fusion_terms_v1",
                          random_vit_seed=10000+args.seed if experiment in ("E3", "A0R", "A1R") else None,
                          outer_lr=args.outer_lr, lr_final_multiplier=args.lr_final_multiplier)
+    if getattr(args, "r5_fuser", None):
+        signature["r5_fuser"] = args.r5_fuser
     if r3:
         signature.update(r3=r3, loss="fusion_terms_v1+" + args.r3_loss)
     architecture = cell.architecture if cell else experiment
@@ -398,7 +400,7 @@ def train(args, device, rank, world):
                 continue
             step += 1
             a, b = (pair[key].to(device, non_blocking=True) for key in ("A", "B"))
-            if experiment and (step in (1, 20, 200, args.steps) or (r3 and args.steps == 20)):
+            if experiment and (step in (1, 20, 200, args.steps) or ((r3 or args.r5_fuser) and args.steps == 20)):
                 fingerprint = gates.digest([("ir", pair["A"]), ("vis", pair["B"])])
                 print(f"BATCH {rank} {step} {fingerprint}", flush=True)
                 if cell or args.verify_resume:
@@ -471,7 +473,7 @@ def train(args, device, rank, world):
                         temporary = snapshot.with_suffix(".partial")
                         torch.save(model.state_dict(), temporary)
                         temporary.replace(snapshot)
-                        if r3:
+                        if r3 or args.r5_fuser:
                             from r3_common import sha, save as save_metadata
                             save_metadata(snapshot.with_suffix(".json"), dict(protocol=signature, step=step, sha256=sha(snapshot)))
                         if (cell or experiment in VALUE_RUNS or args.verify_resume) and step == args.steps == 20:
@@ -518,7 +520,14 @@ def load_evaluation_model(args, rank):
         model = build_model(args.variant, args.seed, initialize=False, rec_depth=args.rec_depth,
                             backbone=getattr(args, "backbone", "vits16"))
         if getattr(args, "experiment", None):
-            gates.configure(model, args.experiment, args.seed, None)
+            gates.configure(model, args.experiment, args.seed, None, fuser=getattr(args, "r5_fuser", None))
+        if getattr(args, "r5_fuser", None):
+            from r3_common import read, sha
+            meta = read(args.checkpoint.with_suffix(".json"))
+            p = meta["protocol"]
+            if (p["seed"] != args.seed or p["experiment"] != args.experiment or p.get("r5_fuser") != args.r5_fuser
+                    or meta["step"] != p["steps"] or meta["sha256"] != sha(args.checkpoint)):
+                raise ValueError("Standalone checkpoint does not match R5 protocol")
         if getattr(args, "r3_loss", None):
             from r3_common import read, sha
             meta = read(args.checkpoint.with_suffix(".json"))
@@ -551,7 +560,7 @@ def load_evaluation_model(args, rank):
     if state["protocol"].get("experiment") != getattr(args, "experiment", None):
         raise ValueError("Experiment differs from checkpoint")
     if getattr(args, "experiment", None):
-        gates.configure(model, args.experiment, args.seed, None)
+        gates.configure(model, args.experiment, args.seed, None, fuser=getattr(args, "r5_fuser", None))
     if "layer_mix_logits" in state["model"]:
         model.enable_layer_mix()
     if state["protocol"].get("no_input_skip"):
@@ -662,6 +671,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("train", "test"))
     parser.add_argument("--experiment", choices=gates.NAMES)
+    parser.add_argument("--r5-fuser", choices=("FZ", "F0", "F1", "F2", "F3", "F5"))
     from r3_loss import EXTRAS
     parser.add_argument("--r3-loss", choices=("L0", "Lconf", "VIS", "IR"))
     parser.add_argument("--r3-token-mode", choices=("native", "imagenet"), default="native")
@@ -702,8 +712,14 @@ def main():
     parser.add_argument("--save-every", type=int, default=500, choices=(100, 500, 1000))
     parser.add_argument("--amp", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
+    if args.r5_fuser and (args.experiment not in ("E2", "Aref") or args.r3_token_mode != "native"
+                          or args.r3_extra != "none" or args.semantic_route or args.conflict_route
+                          or (args.experiment == "Aref" and args.r3_loss not in ("L0", "VIS"))):
+        parser.error("R5 fusers require E2 or native Aref with L0/VIS")
+    if args.experiment == "E0ftVIS" and (args.r3_loss, args.r3_token_mode, args.r3_extra) != ("VIS", "native", "none"):
+        parser.error("E0ftVIS requires native VIS supervision without extra branches")
     if args.r3_loss:
-        if args.experiment not in ("Aref","A00","A01","A10","A11","A1R") or (args.mode=="test" and not args.checkpoint):
+        if args.experiment not in ("E0ftVIS","Aref","A00","A01","A10","A11","A1R") or (args.mode=="test" and not args.checkpoint):
             parser.error("R3 requires a base architecture and standalone G for testing")
         if args.mode=="train" and (args.r3_extra in ("matched","scrambled")) != bool(args.r3_adapter):
             parser.error("P2 training requires the corresponding frozen adapter")
@@ -724,7 +740,7 @@ def main():
             parser.error("Gate experiments require unmodified original ViT-S VIF with --rec-depth 4")
         if args.mode == "train":
             tuning = args.experiment.startswith(("A", "B"))
-            tuning = tuning or args.experiment in POLARITY
+            tuning = tuning or args.experiment in POLARITY or args.experiment == "E0ftVIS"
             if args.optimization != "bilevel" or tuning != bool(args.init_checkpoint):
                 parser.error("Use --optimization bilevel and supply --init-checkpoint only for tuning runs")
             if tuning:

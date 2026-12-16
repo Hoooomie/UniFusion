@@ -1,0 +1,47 @@
+{
+  "status": "passed",
+  "jobs": 63,
+  "tables": {
+    "fusion": 48,
+    "detection": 24,
+    "segmentation": 12,
+    "costs": 12,
+    "coverage": 96,
+    "by_seed": 348,
+    "paired": 1600,
+    "cost_deltas": 35,
+    "qy_correction": 48
+  },
+  "images": 11028,
+  "quality_values": 165420,
+  "corrected_qy": 11028,
+  "independent_qy_checks": 48,
+  "max_qy_error": 1.0998202348844188e-11,
+  "recomputed_ap": 24,
+  "recomputed_segmentation": 12,
+  "operators": {
+    "DINO": {
+      "aten.convolution": 1026841116672,
+      "aten.addmm": 261343936512,
+      "aten._scaled_dot_product_flash_attention": 349025734656,
+      "aten.bmm": 14495514624
+    },
+    "F4": {
+      "aten.convolution": 790081044480,
+      "aten.bmm": 14495514624
+    }
+  },
+  "resume_checks": {
+    "DINO-VIS": {
+      "maximum_absolute_difference": 0.0,
+      "optimizer_max_abs": 0.0,
+      "lr": 2e-05,
+      "fingerprints": 40
+    }
+  },
+  "parent_initialization": {},
+  "replayed_images": 117,
+  "replay_max_error": 0.0,
+  "matched_r4": 720,
+  "max_r4_error": 1.6653345369377348e-15
+}

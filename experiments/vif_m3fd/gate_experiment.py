@@ -12,7 +12,7 @@ from polarity import contrast_loss, correct, gradient_ratio
 
 from models.backbones import load_dino_backbone
 
-NAMES = ("E0", "E2", "E3", "Aref", "A00", "A01", "A0R", *CONFLICT_RUNS, *VALUE_RUNS, *TRAIN)
+NAMES = ("E0ftVIS", "E0", "E2", "E3", "Aref", "A00", "A01", "A0R", *CONFLICT_RUNS, *VALUE_RUNS, *TRAIN)
 CONFLICT_OPTIONS = {
     "radii": [8, 16, 32],
     "low": 5.0,
@@ -52,10 +52,16 @@ def random_vit(seed):
     return vit
 
 
-def configure(model, name, seed, weights, *, parent=None, training=False):
+def configure(model, name, seed, weights, *, parent=None, training=False, fuser=None):
     """Convert a freshly initialized original. Load the E2 parent before adding a gate."""
     if name not in NAMES:
         raise ValueError(f"Unknown gate experiment: {name}")
+    if name == "E0ftVIS":
+        if training:
+            model.load_state_dict(torch.load(parent, map_location="cpu", weights_only=True), strict=True)
+        model.start_gate_tuning(None, gated=False)
+        model.register_buffer("r5_E0ftVIS", torch.tensor(1, dtype=torch.uint8))
+        return
     if name in TRAIN:
         cell = TRAIN[name]
         if cell.parent == "E0":
@@ -77,6 +83,9 @@ def configure(model, name, seed, weights, *, parent=None, training=False):
     if name in ("E0", "E3"):
         return
     model.keep_input_only()
+    if fuser:
+        from r5_fusion import configure_fuser
+        configure_fuser(model, fuser, seed)
     if name == "E2":
         return
     if training:

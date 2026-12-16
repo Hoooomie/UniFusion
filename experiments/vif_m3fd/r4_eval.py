@@ -1,6 +1,7 @@
 """Single-stage workers, each with one output directory under the new run."""
 
 import argparse
+from collections import deque
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
@@ -90,6 +91,10 @@ def score(run, cell, ds, kind):
     path = work(run, cell, ds)
     files = source(run, cell, ds) / "fused"
     base = original(run, cell, ds)
+    score_images(path, files, base, cell, ds, kind)
+
+
+def score_images(path, files, base, cell, ds, kind):
     fields = CLASSICAL if kind == "classical" else PERCEPTUAL
     target = path / (kind + ".csv")
     done = {}
@@ -154,7 +159,7 @@ def replay(run, cell):
                 check(old.size == image.size and old.tobytes() == image.tobytes(), file)
             with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
                 scores = quality(
-                    *(gray(p).astype(np.uint8) for p in paths), np.asarray(image.convert("L")), "cuda"
+                    *(gray(p).astype(np.uint8) for p in paths), np.asarray(image.convert("L")), "cuda", qy="legacy"
                 )
             error = max(abs(scores[m] - float(stored[k][m])) for m in ORIGINAL)
             check(error < 1e-8, (file, error))
@@ -166,11 +171,47 @@ def replay(run, cell):
 
 @torch.inference_mode()
 def render(run, cell, ds):
-    from r3_eval import quality
-
     check(not history(cell, ds), "history is read-only")
     model, info = load(run, cell)
-    path = work(run, cell, ds)
+    # R4 combines new and archived PNG scores using its original metric definition.
+    render_images(work(run, cell, ds), ds, model, info, qy="legacy")
+
+
+def store_and_score(file, paths, image):
+    """CPU-only work. Read the saved PNG for every metric, including on resume."""
+    from r3_eval import cpu_quality
+
+    if image is not None:
+        tmp = file.with_suffix(".partial")
+        image.save(tmp, format="PNG")
+        tmp.replace(file)
+    images = tuple(gray(p).astype(np.uint8) for p in (*paths, file))
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        return images, cpu_quality(*images)
+
+
+def rendered_pairs(fused, inputs, model, pool, depth):
+    """Keep the CUDA model in this process and bound outstanding CPU images."""
+    check(depth > 0, depth)
+    pending = deque()
+    for k, paths in inputs.items():
+        file = fused / (k + ".png")
+        image = None if file.exists() else predict(model, paths)
+        if pool is None:
+            yield k, store_and_score(file, paths, image)
+            continue
+        pending.append((k, pool.submit(store_and_score, file, paths, image)))
+        if len(pending) >= depth:
+            key, future = pending.popleft()
+            yield key, future.result()
+    for key, future in pending:
+        yield key, future.result()
+
+
+@torch.inference_mode()
+def render_images(path, ds, model, info, *, qy="corrected", pool=None, depth=1):
+    from r3_eval import quality
+
     fused = path / "fused"
     check(not fused.is_symlink(), fused)
     fused.mkdir(exist_ok=True)
@@ -180,15 +221,10 @@ def render(run, cell, ds):
         check(read(config) == identity, config)
     save(config, identity)
     result = []
-    for k, paths in pairs(ds).items():
-        file = fused / (k + ".png")
-        if not file.exists():
-            tmp = file.with_suffix(".partial")
-            predict(model, paths).save(tmp, format="PNG")
-            tmp.replace(file)
-        im = gray(file).astype(np.uint8)
+    for k, (images, scores) in rendered_pairs(fused, pairs(ds), model, pool, depth):
+        im = images[2]
         with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-            metrics = quality(*(gray(p).astype(np.uint8) for p in paths), im, "cuda")
+            metrics = quality(*images, "cuda", qy=qy, cpu_scores=scores)
         check(np.isfinite(list(metrics.values())).all(), k)
         result.append(dict(id=k, height=im.shape[0], width=im.shape[1], **metrics))
         if len(result) % 25 == 0:

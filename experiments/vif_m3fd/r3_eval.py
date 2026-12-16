@@ -308,16 +308,29 @@ def inject(run, j):
     return dict(sha256=digest, images=len(ids))
 
 
-def quality(a, b, f, device):
-    from Metric_torch import Qabf_function, Qy_function
+def cpu_quality(a, b, f):
+    from Metric_torch import Qabf_function
+
+    mi = float(compare.mutual_information(a, f) + compare.mutual_information(b, f))
+    qabf = float(Qabf_function(*(x.astype(np.float64) for x in (a, b, f))))
+    return mi, qabf
+
+
+def quality(a, b, f, device, *, qy="corrected", cpu_scores=None):
+    from Metric_torch import Qy_function
 
     tensors = [torch.tensor(x, device=device, dtype=torch.float32) for x in (a, b, f)]
-    return dict(
-        MI=float(compare.mutual_information(a, f) + compare.mutual_information(b, f)),
+    check(qy in ("corrected", "legacy", "both"), qy)
+    mi, qabf = cpu_quality(a, b, f) if cpu_scores is None else cpu_scores
+    results = dict(
+        MI=mi,
         VIF=compare.vif_score(tensors, True),
-        Qabf=float(Qabf_function(*(x.astype(np.float64) for x in (a, b, f)))),
-        Qy=float(Qy_function(*tensors)),
+        Qabf=qabf,
+        Qy=float(Qy_function(*tensors, legacy=qy == "legacy")),
     )
+    if qy == "both":
+        results["Qy_legacy"] = float(Qy_function(*tensors, legacy=True))
+    return results
 
 
 def profile(model, root, ids, control):

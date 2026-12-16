@@ -624,18 +624,21 @@ class DinoFusion(nn.Module):
     def fuse(self, x, y, *, deltas=(None, None), head_gain=None):
         # Q comes from the receiver. K and V come from the other modality.
         a_gain, b_gain = head_gain if isinstance(head_gain, tuple) else (head_gain, head_gain)
-        x = self.crossformer_A0(x, y, value_delta=deltas[1], head_gain=a_gain)
-        y = self.crossformer_B0(y, x, value_delta=deltas[0], head_gain=b_gain)
-        x = self.crossformer_A1(x,y)
-        y = self.crossformer_B1(y,x)
-        x = self.crossformer_A2(x,y)
-        y = self.crossformer_B2(y,x)
-        x = self.crossformer_A3(x,y)
-        y = self.crossformer_B3(y,x)
+        for index in range(getattr(self, "fusion_rounds", 4)):
+            update_a = getattr(self, f"crossformer_A{index}")
+            update_b = getattr(self, f"crossformer_B{index}")
+            if index == 0:
+                x = update_a(x, y, value_delta=deltas[1], head_gain=a_gain)
+                y = update_b(y, x, value_delta=deltas[0], head_gain=b_gain)
+            else:
+                x = update_a(x, y)
+                y = update_b(y, x)
 
         x = self.conv_last1(torch.concat([x,y],1))
         x = self.former_last(x)
         x = self.conv_last2(x)
+        if hasattr(self, "fusion_activation"):
+            x = self.fusion_activation(x)
         x = self.conv_last3(x)
         
         x = x / self.img_range + self.mean
