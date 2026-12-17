@@ -79,7 +79,10 @@ class Dataset(data.Dataset):
             
             # img_A_contrast = util.uint2tensor3(patch_A_contrast)
             # img_B_contrast = util.uint2tensor3(patch_B_contrast)
-            return {'A': img_A, 'B': img_B, 'A_path': A_path, 'B_path': B_path}
+            sample = {'A': img_A, 'B': img_B, 'A_path': A_path, 'B_path': B_path}
+            if self.opt.get('return_geometry'):
+                sample['geometry'] = (rnd_h, rnd_w, mode)
+            return sample
 
         else: 
             """

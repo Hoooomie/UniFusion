@@ -1,0 +1,85 @@
+id,phase,arch,parent,arm,seed,steps,compare,change,question,status,result
+R6-F2-D1-s0,core,F2,R5-s0-F2-parent,D1,0,2000,B1,0.5 倍原 VIS,降低监督强度是否缓解误报,planned,trained
+R6-F2-D1-s1,core,F2,R5-s1-F2-parent,D1,1,2000,B1,0.5 倍原 VIS,降低监督强度是否缓解误报,planned,trained
+R6-F2-D1-s2,core,F2,R5-s2-F2-parent,D1,2,2000,B1,0.5 倍原 VIS,降低监督强度是否缓解误报,planned,trained
+R6-F2-D2-s0,core,F2,R5-s0-F2-parent,D2,0,2000,B1,2 倍原 VIS,原尺度有无继续提分空间,planned,trained
+R6-F2-D2-s1,core,F2,R5-s1-F2-parent,D2,1,2000,B1,2 倍原 VIS,原尺度有无继续提分空间,planned,trained
+R6-F2-D2-s2,core,F2,R5-s2-F2-parent,D2,2,2000,B1,2 倍原 VIS,原尺度有无继续提分空间,planned,trained
+R6-F2-D3-s0,core,F2,R5-s0-F2-parent,D3,0,2000,"B1,D1,D2",原 75% 加细尺度 25%,细尺度能否超越改权重,planned,trained
+R6-F2-D3-s1,core,F2,R5-s1-F2-parent,D3,1,2000,"B1,D1,D2",原 75% 加细尺度 25%,细尺度能否超越改权重,planned,trained
+R6-F2-D3-s2,core,F2,R5-s2-F2-parent,D3,2,2000,"B1,D1,D2",原 75% 加细尺度 25%,细尺度能否超越改权重,planned,trained
+R6-F2-D4-s0,extra,F2,R5-s0-F2-parent,D4,0,2000,B1,下限改为两源幅度均值,更强下限是否破坏弱边,planned,not_run
+R6-F2-D4-s1,extra,F2,R5-s1-F2-parent,D4,1,2000,B1,下限改为两源幅度均值,更强下限是否破坏弱边,planned,not_run
+R6-F2-D4-s2,extra,F2,R5-s2-F2-parent,D4,2,2000,B1,下限改为两源幅度均值,更强下限是否破坏弱边,planned,not_run
+R6-F2-D5-s0,extra,F2,R5-s0-F2-parent,D5,0,2000,B1,等分布同向边的 VIS,是否需要冲突选择,planned,not_run
+R6-F2-D5-s1,extra,F2,R5-s1-F2-parent,D5,1,2000,B1,等分布同向边的 VIS,是否需要冲突选择,planned,not_run
+R6-F2-D5-s2,extra,F2,R5-s2-F2-parent,D5,2,2000,B1,等分布同向边的 VIS,是否需要冲突选择,planned,not_run
+R6-F2-D6-s0,extra,F2,R5-s0-F2-parent,D6,0,2000,"B0,B1",原边只保幅度 Lconf,F2 对符号的依赖,planned,not_run
+R6-F2-D6-s1,extra,F2,R5-s1-F2-parent,D6,1,2000,"B0,B1",原边只保幅度 Lconf,F2 对符号的依赖,planned,not_run
+R6-F2-D6-s2,extra,F2,R5-s2-F2-parent,D6,2,2000,"B0,B1",原边只保幅度 Lconf,F2 对符号的依赖,planned,not_run
+R6-F2-P1-s0,core,F2,R5-s0-F2-parent,P1,0,2000,B1,固定偏移加边界带筛选,只选位置能否解释收益,planned,not_run
+R6-F2-P1-s1,core,F2,R5-s1-F2-parent,P1,1,2000,B1,固定偏移加边界带筛选,只选位置能否解释收益,planned,not_run
+R6-F2-P1-s2,core,F2,R5-s2-F2-parent,P1,2,2000,B1,固定偏移加边界带筛选,只选位置能否解释收益,planned,not_run
+R6-F2-P2-s0,core,F2,R5-s0-F2-parent,P2,0,2000,"P1,P4",沿法向分成两个未裁剪半圆,方向和双侧平均是否已足够,planned,not_run
+R6-F2-P2-s1,core,F2,R5-s1-F2-parent,P2,1,2000,"P1,P4",沿法向分成两个未裁剪半圆,方向和双侧平均是否已足够,planned,not_run
+R6-F2-P2-s2,core,F2,R5-s2-F2-parent,P2,2,2000,"P1,P4",沿法向分成两个未裁剪半圆,方向和双侧平均是否已足够,planned,not_run
+R6-F2-P3-s0,core,F2,R5-s0-F2-parent,P3,0,2000,P4,同一候选区域与完整外环比较,分侧能否改善参照,planned,not_run
+R6-F2-P3-s1,core,F2,R5-s1-F2-parent,P3,1,2000,P4,同一候选区域与完整外环比较,分侧能否改善参照,planned,not_run
+R6-F2-P3-s2,core,F2,R5-s2-F2-parent,P3,2,2000,P4,同一候选区域与完整外环比较,分侧能否改善参照,planned,not_run
+R6-F2-P4-s0,core,F2,R5-s0-F2-parent,P4,0,2000,"B1,P1,P2,P3,P5",同段边界两侧的相邻区域对,正确区域关系有无独立贡献,planned,not_run
+R6-F2-P4-s1,core,F2,R5-s1-F2-parent,P4,1,2000,"B1,P1,P2,P3,P5",同段边界两侧的相邻区域对,正确区域关系有无独立贡献,planned,not_run
+R6-F2-P4-s2,core,F2,R5-s2-F2-parent,P4,2,2000,"B1,P1,P2,P3,P5",同段边界两侧的相邻区域对,正确区域关系有无独立贡献,planned,not_run
+R6-F2-P5-s0,core,F2,R5-s0-F2-parent,P5,0,2000,P4,匹配特征后置换外侧参照,保留主体和统计量并破坏邻接,planned,not_run
+R6-F2-P5-s1,core,F2,R5-s1-F2-parent,P5,1,2000,P4,匹配特征后置换外侧参照,保留主体和统计量并破坏邻接,planned,not_run
+R6-F2-P5-s2,core,F2,R5-s2-F2-parent,P5,2,2000,P4,匹配特征后置换外侧参照,保留主体和统计量并破坏邻接,planned,not_run
+R6-F2-P6-s0,extra,F2,R5-s0-F2-parent,P6,0,2000,P4,去掉双模态轮廓匹配检查,跨模态对应是否重要,planned,not_run
+R6-F2-P6-s1,extra,F2,R5-s1-F2-parent,P6,1,2000,P4,去掉双模态轮廓匹配检查,跨模态对应是否重要,planned,not_run
+R6-F2-P6-s2,extra,F2,R5-s2-F2-parent,P6,2,2000,P4,去掉双模态轮廓匹配检查,跨模态对应是否重要,planned,not_run
+R6-F2-P7-s0,extra,F2,R5-s0-F2-parent,P7,0,2000,P4,相同区域对只约束幅度,对的区域是否仍需要固定 VIS 方向,planned,not_run
+R6-F2-P7-s1,extra,F2,R5-s1-F2-parent,P7,1,2000,P4,相同区域对只约束幅度,对的区域是否仍需要固定 VIS 方向,planned,not_run
+R6-F2-P7-s2,extra,F2,R5-s2-F2-parent,P7,2,2000,P4,相同区域对只约束幅度,对的区域是否仍需要固定 VIS 方向,planned,not_run
+R6-F2-P8-s0,extra,F2,R5-s0-F2-parent,P8,0,2000,"P4,B1",原 VIS 与区域对各半,旧规则有无额外纹理价值,planned,not_run
+R6-F2-P8-s1,extra,F2,R5-s1-F2-parent,P8,1,2000,"P4,B1",原 VIS 与区域对各半,旧规则有无额外纹理价值,planned,not_run
+R6-F2-P8-s2,extra,F2,R5-s2-F2-parent,P8,2,2000,"P4,B1",原 VIS 与区域对各半,旧规则有无额外纹理价值,planned,not_run
+R6-F2-P9-s0,extra,F2,R5-s0-F2-parent,P9,0,2000,P4,分出 20% 预算保护 IR 独有边,夜间单源信息是否丢失,planned,not_run
+R6-F2-P9-s1,extra,F2,R5-s1-F2-parent,P9,1,2000,P4,分出 20% 预算保护 IR 独有边,夜间单源信息是否丢失,planned,not_run
+R6-F2-P9-s2,extra,F2,R5-s2-F2-parent,P9,2,2000,P4,分出 20% 预算保护 IR 独有边,夜间单源信息是否丢失,planned,not_run
+R6-F2-C1-s0,core,F2,R5-s0-F2-parent,C1,0,2000,"B1,C3",每裁块等量降低最大值强度项,排除总强度权重变化,planned,trained
+R6-F2-C1-s1,core,F2,R5-s1-F2-parent,C1,1,2000,"B1,C3",每裁块等量降低最大值强度项,排除总强度权重变化,planned,trained
+R6-F2-C1-s2,core,F2,R5-s2-F2-parent,C1,2,2000,"B1,C3",每裁块等量降低最大值强度项,排除总强度权重变化,planned,trained
+R6-F2-C2-s0,core,F2,R5-s0-F2-parent,C2,0,2000,"B1,C3",平移同一张降权图,排除平滑空间权重的作用,planned,trained
+R6-F2-C2-s1,core,F2,R5-s1-F2-parent,C2,1,2000,"B1,C3",平移同一张降权图,排除平滑空间权重的作用,planned,trained
+R6-F2-C2-s2,core,F2,R5-s2-F2-parent,C2,2,2000,"B1,C3",平移同一张降权图,排除平滑空间权重的作用,planned,trained
+R6-F2-C3-s0,core,F2,R5-s0-F2-parent,C3,0,2000,"B1,C1,C2",只在强度目标违反原 VIS 的支持区降权,是否存在可利用的局部矛盾,planned,trained
+R6-F2-C3-s1,core,F2,R5-s1-F2-parent,C3,1,2000,"B1,C1,C2",只在强度目标违反原 VIS 的支持区降权,是否存在可利用的局部矛盾,planned,trained
+R6-F2-C3-s2,core,F2,R5-s2-F2-parent,C3,2,2000,"B1,C1,C2",只在强度目标违反原 VIS 的支持区降权,是否存在可利用的局部矛盾,planned,trained
+R6-F2-C4-s0,extra,F2,R5-s0-F2-parent,C4,0,2000,"P4,C5",投影最大值参考图并保留 P4,相容参考图有无额外收益,planned,not_run
+R6-F2-C4-s1,extra,F2,R5-s1-F2-parent,C4,1,2000,"P4,C5",投影最大值参考图并保留 P4,相容参考图有无额外收益,planned,not_run
+R6-F2-C4-s2,extra,F2,R5-s2-F2-parent,C4,2,2000,"P4,C5",投影最大值参考图并保留 P4,相容参考图有无额外收益,planned,not_run
+R6-F2-C5-s0,extra,F2,R5-s0-F2-parent,C5,0,2000,"P4,B0",同一张投影参考图但去掉 P4,参考图是否已足够,planned,not_run
+R6-F2-C5-s1,extra,F2,R5-s1-F2-parent,C5,1,2000,"P4,B0",同一张投影参考图但去掉 P4,参考图是否已足够,planned,not_run
+R6-F2-C5-s2,extra,F2,R5-s2-F2-parent,C5,2,2000,"P4,B0",同一张投影参考图但去掉 P4,参考图是否已足够,planned,not_run
+R6-F2-C6-s0,extra,F2,R5-s0-F2-parent,C6,0,2000,"B1,C3",原强度项与原 VIS 参数梯度双向投影,优化冲突与目标冲突的差别,planned,not_run
+R6-F2-C6-s1,extra,F2,R5-s1-F2-parent,C6,1,2000,"B1,C3",原强度项与原 VIS 参数梯度双向投影,优化冲突与目标冲突的差别,planned,not_run
+R6-F2-C6-s2,extra,F2,R5-s2-F2-parent,C6,2,2000,"B1,C3",原强度项与原 VIS 参数梯度双向投影,优化冲突与目标冲突的差别,planned,not_run
+R6-F2-A1-s0,core,F2,R5-s0-F2-parent,A1,0,2000,"B1,A4",固定全训练集均值保留可见光,全局保留量基线,planned,not_run
+R6-F2-A1-s1,core,F2,R5-s1-F2-parent,A1,1,2000,"B1,A4",固定全训练集均值保留可见光,全局保留量基线,planned,not_run
+R6-F2-A1-s2,core,F2,R5-s2-F2-parent,A1,2,2000,"B1,A4",固定全训练集均值保留可见光,全局保留量基线,planned,not_run
+R6-F2-A2-s0,core,F2,R5-s0-F2-parent,A2,0,2000,"A1,A4",裁剪前整图均值保留可见光,整图照明是否足够,planned,not_run
+R6-F2-A2-s1,core,F2,R5-s1-F2-parent,A2,1,2000,"A1,A4",裁剪前整图均值保留可见光,整图照明是否足够,planned,not_run
+R6-F2-A2-s2,core,F2,R5-s2-F2-parent,A2,2,2000,"A1,A4",裁剪前整图均值保留可见光,整图照明是否足够,planned,not_run
+R6-F2-A3-s0,core,F2,R5-s0-F2-parent,A3,0,2000,"A2,A4",错位局部可靠度保留可见光,正确空间位置是否必要,planned,not_run
+R6-F2-A3-s1,core,F2,R5-s1-F2-parent,A3,1,2000,"A2,A4",错位局部可靠度保留可见光,正确空间位置是否必要,planned,not_run
+R6-F2-A3-s2,core,F2,R5-s2-F2-parent,A3,2,2000,"A2,A4",错位局部可靠度保留可见光,正确空间位置是否必要,planned,not_run
+R6-F2-A4-s0,core,F2,R5-s0-F2-parent,A4,0,2000,"B1,A1,A2,A3",按局部可靠度保留可见光,夜间行人和白天车辆可否兼得,planned,not_run
+R6-F2-A4-s1,core,F2,R5-s1-F2-parent,A4,1,2000,"B1,A1,A2,A3",按局部可靠度保留可见光,夜间行人和白天车辆可否兼得,planned,not_run
+R6-F2-A4-s2,core,F2,R5-s2-F2-parent,A4,2,2000,"B1,A1,A2,A3",按局部可靠度保留可见光,夜间行人和白天车辆可否兼得,planned,not_run
+R6-F2-A5-s0,extra,F2,R5-s0-F2-parent,A5,0,2000,"B1,A4",只保留可见光色度,验证色度来源,planned,not_run
+R6-F2-A5-s1,extra,F2,R5-s1-F2-parent,A5,1,2000,"B1,A4",只保留可见光色度,验证色度来源,planned,not_run
+R6-F2-A5-s2,extra,F2,R5-s2-F2-parent,A5,2,2000,"B1,A4",只保留可见光色度,验证色度来源,planned,not_run
+R6-F2-J1-s0,extra,F2,R5-s0-F2-parent,J1,0,2000,"B1,P4,C3",P4 加 C3 原固定矛盾降权图,区域对和化解冲突是否有交互,planned,not_run
+R6-F2-J1-s1,extra,F2,R5-s1-F2-parent,J1,1,2000,"B1,P4,C3",P4 加 C3 原固定矛盾降权图,区域对和化解冲突是否有交互,planned,not_run
+R6-F2-J1-s2,extra,F2,R5-s2-F2-parent,J1,2,2000,"B1,P4,C3",P4 加 C3 原固定矛盾降权图,区域对和化解冲突是否有交互,planned,not_run
+R6-F2-J2-s0,extra,F2,R5-s0-F2-parent,J2,0,2000,"B1,P4,A4",P4 加 A4,区域对和可见光保留是否有交互,planned,not_run
+R6-F2-J2-s1,extra,F2,R5-s1-F2-parent,J2,1,2000,"B1,P4,A4",P4 加 A4,区域对和可见光保留是否有交互,planned,not_run
+R6-F2-J2-s2,extra,F2,R5-s2-F2-parent,J2,2,2000,"B1,P4,A4",P4 加 A4,区域对和可见光保留是否有交互,planned,not_run

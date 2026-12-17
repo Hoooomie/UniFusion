@@ -1,0 +1,3 @@
+2026-12-16T19:36:57+00:00 /workspace/lab-a/users/Alice/projects/UniFusion/.venv-unifusion/bin/python experiments/vif_m3fd/run_r6.py run --run runs/vif_m3fd/r6/r6-20261217-01 --phase first
+2026-12-16T19:37:15+00:00 /workspace/lab-a/users/Alice/projects/UniFusion/.venv-unifusion/bin/python experiments/vif_m3fd/run_r6.py run --run runs/vif_m3fd/r6/r6-20261217-01 --phase first
+2026-12-16T19:50:56+00:00 /workspace/lab-a/users/Alice/projects/UniFusion/.venv-unifusion/bin/python experiments/vif_m3fd/run_r6.py resume --run runs/vif_m3fd/r6/r6-20261217-01 --phase all --max-gpus 8 --per-gpu 4

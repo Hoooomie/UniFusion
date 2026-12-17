@@ -1,0 +1,561 @@
+{
+  "three": {
+    "D1": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -0.9551449809014012,
+          "MSRS|LRASPP|person_IoU": -0.8627611445631511,
+          "MSRS|LRASPP|car_IoU": -0.09816876403573871,
+          "M3FD|FCOS|mAP50_95": 0.0551355218101901,
+          "M3FD|FRCNN|mAP50_95": -0.17030545977903266
+        },
+        {
+          "M3FD|FCOS|People_AP50": -1.7146679499663087,
+          "MSRS|LRASPP|person_IoU": -1.3739929200360268,
+          "MSRS|LRASPP|car_IoU": -0.15710170602799556,
+          "M3FD|FCOS|mAP50_95": -0.3191386025589438,
+          "M3FD|FRCNN|mAP50_95": -0.41974825291098
+        },
+        {
+          "M3FD|FCOS|People_AP50": -1.0740626648868878,
+          "MSRS|LRASPP|person_IoU": -0.8406592983738803,
+          "MSRS|LRASPP|car_IoU": -0.032277804276037436,
+          "M3FD|FCOS|mAP50_95": 0.006369082811169546,
+          "M3FD|FRCNN|mAP50_95": -0.1380960063399883
+        }
+      ]
+    },
+    "D2": {
+      "eligible": [
+        1,
+        2.3162178710942247,
+        "M3FD|FCOS|People_AP50"
+      ],
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": 2.1575397370746208,
+          "MSRS|LRASPP|person_IoU": 0.9199774672584371,
+          "MSRS|LRASPP|car_IoU": -0.09205751155667019,
+          "M3FD|FCOS|mAP50_95": 0.22829365460456108,
+          "M3FD|FRCNN|mAP50_95": 0.19019347017086852
+        },
+        {
+          "M3FD|FCOS|People_AP50": 2.292107027125978,
+          "MSRS|LRASPP|person_IoU": 1.4591991701457196,
+          "MSRS|LRASPP|car_IoU": -0.1560767592378387,
+          "M3FD|FCOS|mAP50_95": 0.29574549504273184,
+          "M3FD|FRCNN|mAP50_95": -0.2994395994750543
+        },
+        {
+          "M3FD|FCOS|People_AP50": 2.499006849082075,
+          "MSRS|LRASPP|person_IoU": 0.7375118026437644,
+          "MSRS|LRASPP|car_IoU": -0.058738147934694895,
+          "M3FD|FCOS|mAP50_95": 0.42791727508761923,
+          "M3FD|FRCNN|mAP50_95": 0.1457181593853163
+        }
+      ]
+    },
+    "D3": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -0.18870156753836298,
+          "MSRS|LRASPP|person_IoU": -0.17548860392614385,
+          "MSRS|LRASPP|car_IoU": -0.10167336185258335,
+          "M3FD|FCOS|mAP50_95": 0.06788716543622564,
+          "M3FD|FRCNN|mAP50_95": -0.017176634731762286
+        },
+        {
+          "M3FD|FCOS|People_AP50": -0.27506687812411945,
+          "MSRS|LRASPP|person_IoU": -0.4112527578030434,
+          "MSRS|LRASPP|car_IoU": -0.0584601381877492,
+          "M3FD|FCOS|mAP50_95": 0.03361309287529535,
+          "M3FD|FRCNN|mAP50_95": -0.1407081144515862
+        },
+        {
+          "M3FD|FCOS|People_AP50": -0.36150543789660317,
+          "MSRS|LRASPP|person_IoU": -0.3596019955538321,
+          "MSRS|LRASPP|car_IoU": 0.014491189000681581,
+          "M3FD|FCOS|mAP50_95": 0.10975781757217029,
+          "M3FD|FRCNN|mAP50_95": -0.14448335595353967
+        }
+      ]
+    },
+    "C1": {
+      "eligible": [
+        1,
+        1.2580353041224253,
+        "M3FD|FCOS|People_AP50"
+      ],
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": 0.9288026856816289,
+          "MSRS|LRASPP|person_IoU": 0.3993846861136463,
+          "MSRS|LRASPP|car_IoU": -0.0168163735969451,
+          "M3FD|FCOS|mAP50_95": 0.6496305618348297,
+          "M3FD|FRCNN|mAP50_95": 0.2798515573283533
+        },
+        {
+          "M3FD|FCOS|People_AP50": 1.3584551029455216,
+          "MSRS|LRASPP|person_IoU": 1.04519747355723,
+          "MSRS|LRASPP|car_IoU": 0.09299751271426016,
+          "M3FD|FCOS|mAP50_95": 0.870037563500875,
+          "M3FD|FRCNN|mAP50_95": 0.16384862557358298
+        },
+        {
+          "M3FD|FCOS|People_AP50": 1.4868481237401254,
+          "MSRS|LRASPP|person_IoU": 0.310225551600124,
+          "MSRS|LRASPP|car_IoU": 0.019645128823753133,
+          "M3FD|FCOS|mAP50_95": 0.7243487707259799,
+          "M3FD|FRCNN|mAP50_95": 0.3349254304245153
+        }
+      ]
+    },
+    "C2": {
+      "eligible": [
+        1,
+        1.2725149921741157,
+        "M3FD|FCOS|People_AP50"
+      ],
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": 1.0259618850538499,
+          "MSRS|LRASPP|person_IoU": 0.36551016732568886,
+          "MSRS|LRASPP|car_IoU": -0.040062389720862956,
+          "M3FD|FCOS|mAP50_95": 0.5997069683260858,
+          "M3FD|FRCNN|mAP50_95": 0.1794466030692679
+        },
+        {
+          "M3FD|FCOS|People_AP50": 1.3452679361434128,
+          "MSRS|LRASPP|person_IoU": 0.8655573392205351,
+          "MSRS|LRASPP|car_IoU": 0.08732323568819145,
+          "M3FD|FCOS|mAP50_95": 0.680075604976077,
+          "M3FD|FRCNN|mAP50_95": 0.0200945623580015
+        },
+        {
+          "M3FD|FCOS|People_AP50": 1.4463151553250841,
+          "MSRS|LRASPP|person_IoU": 0.32233297741262046,
+          "MSRS|LRASPP|car_IoU": -0.0008007559475387005,
+          "M3FD|FCOS|mAP50_95": 0.7929843036635131,
+          "M3FD|FRCNN|mAP50_95": 0.2434922602294179
+        }
+      ]
+    },
+    "C3": {
+      "eligible": [
+        1,
+        1.5055151932860518,
+        "M3FD|FCOS|People_AP50"
+      ],
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": 1.1845110505198764,
+          "MSRS|LRASPP|person_IoU": 0.44380917533428654,
+          "MSRS|LRASPP|car_IoU": -0.008003709388171298,
+          "M3FD|FCOS|mAP50_95": 0.5995809227306081,
+          "M3FD|FRCNN|mAP50_95": 0.8052474746677668
+        },
+        {
+          "M3FD|FCOS|People_AP50": 1.4274031578683455,
+          "MSRS|LRASPP|person_IoU": 1.2113617633469742,
+          "MSRS|LRASPP|car_IoU": 0.03371729078571195,
+          "M3FD|FCOS|mAP50_95": 1.0576749756797454,
+          "M3FD|FRCNN|mAP50_95": 0.6930638750833495
+        },
+        {
+          "M3FD|FCOS|People_AP50": 1.9046313714699337,
+          "MSRS|LRASPP|person_IoU": 0.43778064401376326,
+          "MSRS|LRASPP|car_IoU": 0.008543957534934421,
+          "M3FD|FCOS|mAP50_95": 0.9107175371680154,
+          "M3FD|FRCNN|mAP50_95": 0.5003235187188398
+        }
+      ]
+    },
+    "P4": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -2.1142524138384355,
+          "MSRS|LRASPP|person_IoU": -1.8925503061552829,
+          "MSRS|LRASPP|car_IoU": -0.29090254655299574,
+          "M3FD|FCOS|mAP50_95": -0.44629188860304536,
+          "M3FD|FRCNN|mAP50_95": -0.22171934097903329
+        },
+        {
+          "M3FD|FCOS|People_AP50": -3.497520662362341,
+          "MSRS|LRASPP|person_IoU": -2.4338813278285465,
+          "MSRS|LRASPP|car_IoU": -0.354810688617585,
+          "M3FD|FCOS|mAP50_95": -0.5698731457975448,
+          "M3FD|FRCNN|mAP50_95": -0.6442090618998725
+        },
+        {
+          "M3FD|FCOS|People_AP50": -2.4440265503551384,
+          "MSRS|LRASPP|person_IoU": -1.8713592516356736,
+          "MSRS|LRASPP|car_IoU": -0.11210779757213629,
+          "M3FD|FCOS|mAP50_95": -0.3053182870895621,
+          "M3FD|FRCNN|mAP50_95": -0.5025589637997805
+        }
+      ]
+    },
+    "P1": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -1.2768816965341823,
+          "MSRS|LRASPP|person_IoU": -1.0734284182667087,
+          "MSRS|LRASPP|car_IoU": -0.16277804643219929,
+          "M3FD|FCOS|mAP50_95": -0.013997732866588564,
+          "M3FD|FRCNN|mAP50_95": -0.1811393717062154
+        },
+        {
+          "M3FD|FCOS|People_AP50": -1.9289751558285717,
+          "MSRS|LRASPP|person_IoU": -1.5210008406743192,
+          "MSRS|LRASPP|car_IoU": -0.22164074734548622,
+          "M3FD|FCOS|mAP50_95": -0.2890366397072186,
+          "M3FD|FRCNN|mAP50_95": -0.4407374441368711
+        },
+        {
+          "M3FD|FCOS|People_AP50": -1.160596693469762,
+          "MSRS|LRASPP|person_IoU": -0.9683803631688026,
+          "MSRS|LRASPP|car_IoU": -0.005467145242865623,
+          "M3FD|FCOS|mAP50_95": -0.0861310051783637,
+          "M3FD|FRCNN|mAP50_95": -0.1742953911430048
+        }
+      ]
+    },
+    "P2": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -2.30566059741949,
+          "MSRS|LRASPP|person_IoU": -1.9119971006956837,
+          "MSRS|LRASPP|car_IoU": -0.2831131168295531,
+          "M3FD|FCOS|mAP50_95": -0.5049717369883411,
+          "M3FD|FRCNN|mAP50_95": -0.23110114378500218
+        },
+        {
+          "M3FD|FCOS|People_AP50": -3.7019634267480006,
+          "MSRS|LRASPP|person_IoU": -2.4930021979987336,
+          "MSRS|LRASPP|car_IoU": -0.3473258058180717,
+          "M3FD|FCOS|mAP50_95": -0.5382363251142885,
+          "M3FD|FRCNN|mAP50_95": -0.663685333202893
+        },
+        {
+          "M3FD|FCOS|People_AP50": -2.5387781893109973,
+          "MSRS|LRASPP|person_IoU": -1.8995464717796784,
+          "MSRS|LRASPP|car_IoU": -0.07013382700024606,
+          "M3FD|FCOS|mAP50_95": -0.3712395923301859,
+          "M3FD|FRCNN|mAP50_95": -0.5417155378265676
+        }
+      ]
+    },
+    "P3": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -2.2160348093549165,
+          "MSRS|LRASPP|person_IoU": -1.9185210803935815,
+          "MSRS|LRASPP|car_IoU": -0.28871452981034107,
+          "M3FD|FCOS|mAP50_95": -0.4966088723890538,
+          "M3FD|FRCNN|mAP50_95": -0.2769294839046005
+        },
+        {
+          "M3FD|FCOS|People_AP50": -3.661963043487948,
+          "MSRS|LRASPP|person_IoU": -2.492485049502602,
+          "MSRS|LRASPP|car_IoU": -0.4182298979932719,
+          "M3FD|FCOS|mAP50_95": -0.5234872746598007,
+          "M3FD|FRCNN|mAP50_95": -0.6016700137528683
+        },
+        {
+          "M3FD|FCOS|People_AP50": -2.466157470883479,
+          "MSRS|LRASPP|person_IoU": -2.011319529536676,
+          "MSRS|LRASPP|car_IoU": -0.17277173024166093,
+          "M3FD|FCOS|mAP50_95": -0.3025888047980929,
+          "M3FD|FRCNN|mAP50_95": -0.4701102733324164
+        }
+      ]
+    },
+    "P5": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -2.307434733790681,
+          "MSRS|LRASPP|person_IoU": -1.8610458647727646,
+          "MSRS|LRASPP|car_IoU": -0.33754305129927165,
+          "M3FD|FCOS|mAP50_95": -0.48578615302213857,
+          "M3FD|FRCNN|mAP50_95": -0.22573293306560882
+        },
+        {
+          "M3FD|FCOS|People_AP50": -3.38842369903799,
+          "MSRS|LRASPP|person_IoU": -2.450128436979276,
+          "MSRS|LRASPP|car_IoU": -0.30299531814538816,
+          "M3FD|FCOS|mAP50_95": -0.5362192893524964,
+          "M3FD|FRCNN|mAP50_95": -0.6337451464100391
+        },
+        {
+          "M3FD|FCOS|People_AP50": -2.331040646160787,
+          "MSRS|LRASPP|person_IoU": -1.90160504051044,
+          "MSRS|LRASPP|car_IoU": -0.11261483849798748,
+          "M3FD|FCOS|mAP50_95": -0.3126187030446259,
+          "M3FD|FRCNN|mAP50_95": -0.5119553463488788
+        }
+      ]
+    },
+    "A1": {
+      "eligible": [
+        0,
+        0.5590495230942886,
+        "M3FD|FCOS|mAP50_95"
+      ],
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": 0.2073178933388764,
+          "MSRS|LRASPP|person_IoU": -0.2668106567471462,
+          "MSRS|LRASPP|car_IoU": -0.15211508000507745,
+          "M3FD|FCOS|mAP50_95": 0.5952264946728625,
+          "M3FD|FRCNN|mAP50_95": 0.08602104834909419
+        },
+        {
+          "M3FD|FCOS|People_AP50": -0.5246527929830269,
+          "MSRS|LRASPP|person_IoU": -0.15504196928399216,
+          "MSRS|LRASPP|car_IoU": -0.19616817306261636,
+          "M3FD|FCOS|mAP50_95": 0.5322461388415356,
+          "M3FD|FRCNN|mAP50_95": -0.08005606830548545
+        },
+        {
+          "M3FD|FCOS|People_AP50": 0.2514201072805089,
+          "MSRS|LRASPP|person_IoU": 0.20603805767253625,
+          "MSRS|LRASPP|car_IoU": -0.0026677318201273614,
+          "M3FD|FCOS|mAP50_95": 0.5496759357684677,
+          "M3FD|FRCNN|mAP50_95": 0.1565185361927096
+        }
+      ]
+    },
+    "A2": {
+      "eligible": [
+        0,
+        0.5659184542449754,
+        "M3FD|FCOS|mAP50_95"
+      ],
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": 0.12880016469629663,
+          "MSRS|LRASPP|person_IoU": -0.23931056912747106,
+          "MSRS|LRASPP|car_IoU": -0.12084729606084976,
+          "M3FD|FCOS|mAP50_95": 0.541015168477682,
+          "M3FD|FRCNN|mAP50_95": -0.02786685221277535
+        },
+        {
+          "M3FD|FCOS|People_AP50": -0.26408933832303694,
+          "MSRS|LRASPP|person_IoU": 0.0501131859446613,
+          "MSRS|LRASPP|car_IoU": -0.2081376754969111,
+          "M3FD|FCOS|mAP50_95": 0.445839618488969,
+          "M3FD|FRCNN|mAP50_95": -0.04523425638703893
+        },
+        {
+          "M3FD|FCOS|People_AP50": -0.24637431652985153,
+          "MSRS|LRASPP|person_IoU": -0.09868246348945231,
+          "MSRS|LRASPP|car_IoU": -0.0015682611206324637,
+          "M3FD|FCOS|mAP50_95": 0.7109005757682751,
+          "M3FD|FRCNN|mAP50_95": 0.1093467008326951
+        }
+      ]
+    },
+    "A3": {
+      "eligible": [
+        0,
+        0.6917600384593824,
+        "M3FD|FCOS|mAP50_95"
+      ],
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": 0.21228013664250645,
+          "MSRS|LRASPP|person_IoU": -0.2033252419461007,
+          "MSRS|LRASPP|car_IoU": -0.21273664740873444,
+          "M3FD|FCOS|mAP50_95": 0.6392749810128107,
+          "M3FD|FRCNN|mAP50_95": 0.09590258752550651
+        },
+        {
+          "M3FD|FCOS|People_AP50": 0.21457735634252684,
+          "MSRS|LRASPP|person_IoU": 0.272868026769707,
+          "MSRS|LRASPP|car_IoU": -0.1265360284010364,
+          "M3FD|FCOS|mAP50_95": 0.6099754793751744,
+          "M3FD|FRCNN|mAP50_95": 0.020831628533708735
+        },
+        {
+          "M3FD|FCOS|People_AP50": 0.24655599259307825,
+          "MSRS|LRASPP|person_IoU": -0.10597632373384736,
+          "MSRS|LRASPP|car_IoU": -0.0013334192107916643,
+          "M3FD|FCOS|mAP50_95": 0.8260296549901625,
+          "M3FD|FRCNN|mAP50_95": 0.20022913871178272
+        }
+      ]
+    },
+    "A4": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": 0.21681496464555083,
+          "MSRS|LRASPP|person_IoU": -0.22982449781925873,
+          "MSRS|LRASPP|car_IoU": -0.21339549454824636,
+          "M3FD|FCOS|mAP50_95": 0.4694608526386701,
+          "M3FD|FRCNN|mAP50_95": -0.07333723145662857
+        },
+        {
+          "M3FD|FCOS|People_AP50": 0.2133647874212996,
+          "MSRS|LRASPP|person_IoU": -0.08340904290340401,
+          "MSRS|LRASPP|car_IoU": -0.16239299046289513,
+          "M3FD|FCOS|mAP50_95": 0.29749338217112675,
+          "M3FD|FRCNN|mAP50_95": -0.16218662639301828
+        },
+        {
+          "M3FD|FCOS|People_AP50": 0.058500158390861756,
+          "MSRS|LRASPP|person_IoU": 0.16830083320912848,
+          "MSRS|LRASPP|car_IoU": 0.019093654147978034,
+          "M3FD|FCOS|mAP50_95": 0.28855776570304026,
+          "M3FD|FRCNN|mAP50_95": 0.02775380521961579
+        }
+      ]
+    }
+  },
+  "seed0": {
+    "D4": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": 0.29799705934029364,
+          "MSRS|LRASPP|person_IoU": 0.16442931568273478,
+          "MSRS|LRASPP|car_IoU": -0.07985689236126303,
+          "M3FD|FCOS|mAP50_95": 0.14458407714589838,
+          "M3FD|FRCNN|mAP50_95": -0.022075280910512085
+        }
+      ]
+    },
+    "D5": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -2.6381575404980984,
+          "MSRS|LRASPP|person_IoU": -1.9696353116502585,
+          "MSRS|LRASPP|car_IoU": -0.2793131158833173,
+          "M3FD|FCOS|mAP50_95": -0.48899103259074095,
+          "M3FD|FRCNN|mAP50_95": -0.24737653734002163
+        }
+      ]
+    },
+    "D6": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -2.315603562107371,
+          "MSRS|LRASPP|person_IoU": -1.9721266580763674,
+          "MSRS|LRASPP|car_IoU": -0.2686303464850326,
+          "M3FD|FCOS|mAP50_95": -0.33759355648686484,
+          "M3FD|FRCNN|mAP50_95": -0.4255562557270276
+        }
+      ]
+    },
+    "C6": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -1.4992628245844353,
+          "MSRS|LRASPP|person_IoU": -0.3363437434099281,
+          "MSRS|LRASPP|car_IoU": -0.7964127012138889,
+          "M3FD|FCOS|mAP50_95": -0.9047814867006898,
+          "M3FD|FRCNN|mAP50_95": 0.30597790344255166
+        }
+      ]
+    },
+    "A5": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": 0.31825496498224526,
+          "MSRS|LRASPP|person_IoU": -0.22613480258175667,
+          "MSRS|LRASPP|car_IoU": 0.02354913415142934,
+          "M3FD|FCOS|mAP50_95": 0.17855929241976654,
+          "M3FD|FRCNN|mAP50_95": 0.03418957982618126
+        }
+      ]
+    },
+    "P6": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -2.117936040520063,
+          "MSRS|LRASPP|person_IoU": -1.945703128711035,
+          "MSRS|LRASPP|car_IoU": -0.2575827614643589,
+          "M3FD|FCOS|mAP50_95": -0.4154104652079882,
+          "M3FD|FRCNN|mAP50_95": -0.24937150790735468
+        }
+      ]
+    },
+    "P7": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -2.212070409639544,
+          "MSRS|LRASPP|person_IoU": -1.9122731114390334,
+          "MSRS|LRASPP|car_IoU": -0.23597311043773161,
+          "M3FD|FCOS|mAP50_95": -0.4818303802827828,
+          "M3FD|FRCNN|mAP50_95": -0.24079278706328755
+        }
+      ]
+    },
+    "P8": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -0.7596075262849777,
+          "MSRS|LRASPP|person_IoU": -0.78073376261652,
+          "MSRS|LRASPP|car_IoU": -0.12152623654175798,
+          "M3FD|FCOS|mAP50_95": 0.10125660716657214,
+          "M3FD|FRCNN|mAP50_95": -0.17175899491407992
+        }
+      ]
+    },
+    "P9": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -2.039722653725362,
+          "MSRS|LRASPP|person_IoU": -1.9194299419873662,
+          "MSRS|LRASPP|car_IoU": -0.3183630565050499,
+          "M3FD|FCOS|mAP50_95": -0.42040778205596485,
+          "M3FD|FRCNN|mAP50_95": -0.2921817036593721
+        }
+      ]
+    },
+    "C4": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -2.154290830665717,
+          "MSRS|LRASPP|person_IoU": -1.7556115634346892,
+          "MSRS|LRASPP|car_IoU": -0.2748963143721306,
+          "M3FD|FCOS|mAP50_95": -0.5254222341048442,
+          "M3FD|FRCNN|mAP50_95": -0.15424018207741003
+        }
+      ]
+    },
+    "C5": {
+      "eligible": null,
+      "deltas": [
+        {
+          "M3FD|FCOS|People_AP50": -2.4783741030705464,
+          "MSRS|LRASPP|person_IoU": -1.9040610204283048,
+          "MSRS|LRASPP|car_IoU": -0.2465249109326606,
+          "M3FD|FCOS|mAP50_95": -0.485646233390985,
+          "M3FD|FRCNN|mAP50_95": -0.24316374628056137
+        }
+      ]
+    }
+  },
+  "extend": [],
+  "F4": [
+    "D2",
+    "C3"
+  ]
+}

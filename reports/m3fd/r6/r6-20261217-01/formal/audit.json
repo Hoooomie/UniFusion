@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "cells": 80,
+  "stage": "formal",
+  "tables": {
+    "costs": 80,
+    "gradients": 1632,
+    "groups": 1584,
+    "auxiliary": 174,
+    "training": 68,
+    "by_seed": 6392,
+    "paired": 42112,
+    "cost_deltas": 157
+  },
+  "failed": {},
+  "checked": "2026-12-16T21:10:47+00:00"
+}

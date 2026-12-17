@@ -1,0 +1,12 @@
+{
+  "segments": 12640,
+  "samples": 395,
+  "coverage": {
+    "all": 66692,
+    "all_hit": 2490,
+    "person": 9662,
+    "person_hit": 338,
+    "car": 11080,
+    "car_hit": 492
+  }
+}
