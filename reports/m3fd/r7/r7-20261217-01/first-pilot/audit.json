@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "stage": "first-pilot",
+  "cells": 40,
+  "tables": {
+    "paired": 35344,
+    "by_seed": 2632,
+    "gradients": 744,
+    "costs": 40
+  },
+  "missing": [],
+  "checked": "2026-12-17T04:05:28+00:00"
+}

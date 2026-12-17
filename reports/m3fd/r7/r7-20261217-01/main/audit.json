@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "stage": "main",
+  "cells": 105,
+  "tables": {
+    "paired": 112800,
+    "by_seed": 6580,
+    "gradients": 2304,
+    "costs": 105
+  },
+  "missing": [],
+  "checked": "2026-12-17T05:12:56+00:00"
+}

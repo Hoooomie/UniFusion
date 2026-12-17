@@ -1,0 +1,7 @@
+id,arch,seed,lambda_vis,beta,map,intensity,phase,source_cell,new_steps
+R7-F2-mean_L1_B075_I20-s0,F2,0,1.0,0.75,mean,20.0,matched,,2000
+R7-F2-mean_L1_B075_I20-s1,F2,1,1.0,0.75,mean,20.0,matched,,2000
+R7-F2-mean_L1_B075_I20-s2,F2,2,1.0,0.75,mean,20.0,matched,,2000
+R7-F2-shift_L1_B075_I20-s0,F2,0,1.0,0.75,shift,20.0,matched,,2000
+R7-F2-shift_L1_B075_I20-s1,F2,1,1.0,0.75,shift,20.0,matched,,2000
+R7-F2-shift_L1_B075_I20-s2,F2,2,1.0,0.75,shift,20.0,matched,,2000

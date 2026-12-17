@@ -1,0 +1,16 @@
+{
+  "matches": [
+    [
+      4,
+      "mean"
+    ],
+    [
+      4,
+      "shift"
+    ]
+  ],
+  "order": [
+    "constant",
+    "complete"
+  ]
+}

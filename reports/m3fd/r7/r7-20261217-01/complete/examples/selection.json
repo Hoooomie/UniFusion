@@ -1,0 +1,13 @@
+{
+  "ids": {
+    "day": "00307D",
+    "night": "00786N",
+    "opp": "00306",
+    "same": "00306",
+    "m3fd_low": "00587",
+    "m3fd_high": "01531",
+    "msrs_low": "00051N",
+    "msrs_high": "00906N"
+  },
+  "method": "R3 fixed IDs + seed 0 X minus D2 per-image FCOS recall at 0.30 and MSRS person IoU extrema"
+}

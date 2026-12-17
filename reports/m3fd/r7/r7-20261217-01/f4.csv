@@ -1,0 +1,7 @@
+id,arch,seed,lambda_vis,beta,map,intensity,phase,source_cell,new_steps
+R7-F4-none_L3_B000_I10-s0,F4,0,3.0,0.0,none,10.0,f4,,2000
+R7-F4-none_L3_B000_I10-s1,F4,1,3.0,0.0,none,10.0,f4,,2000
+R7-F4-none_L3_B000_I10-s2,F4,2,3.0,0.0,none,10.0,f4,,2000
+R7-F4-local_L1_B075_I20-s0,F4,0,1.0,0.75,local,20.0,f4,,2000
+R7-F4-local_L1_B075_I20-s1,F4,1,1.0,0.75,local,20.0,f4,,2000
+R7-F4-local_L1_B075_I20-s2,F4,2,1.0,0.75,local,20.0,f4,,2000
